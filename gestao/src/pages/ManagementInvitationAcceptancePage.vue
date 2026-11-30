@@ -73,8 +73,8 @@ async function submit() {
   try {
     await acceptInvitation({
       token: token.value,
-      realName: realName.value,
-      username: username.value,
+      realName: realName.value.trim(),
+      username: username.value.trim().replace(/^@+/, ''),
       password: password.value,
     })
     submitted.value = true

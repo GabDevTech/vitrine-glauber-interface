@@ -106,4 +106,20 @@ export class AuthController {
     );
     return { data: { accepted: true } };
   }
+
+  @Post('password-reset/complete')
+  async completePasswordReset(
+    @Req() request: Request,
+    @Body() body: JsonBody = {},
+  ) {
+    assertTrustedMutation(request);
+    await this.auth.completePasswordReset(
+      requiredString(body, 'token'),
+      requiredString(body, 'realName'),
+      requiredString(body, 'username'),
+      requiredString(body, 'email'),
+      requiredString(body, 'password'),
+    );
+    return { data: { reset: true } };
+  }
 }

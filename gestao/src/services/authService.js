@@ -69,3 +69,7 @@ export async function logout() {
 export async function acceptInvitation(invitation) {
   return post('invitations/accept', invitation)
 }
+
+export async function completePasswordReset(payload) {
+  return post('password-reset/complete', payload)
+}

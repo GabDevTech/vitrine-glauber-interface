@@ -9,6 +9,8 @@ import { ManagementMediaController } from './management-media.controller.js';
 import { ManagementMediaService } from './management-media.service.js';
 import { ManagementProductsController } from './management-products.controller.js';
 import { ManagementProductsService } from './management-products.service.js';
+import { ManagementUsersController } from './management-users.controller.js';
+import { ManagementUsersService } from './management-users.service.js';
 
 @Module({
   imports: [AuthModule],
@@ -17,6 +19,7 @@ import { ManagementProductsService } from './management-products.service.js';
     ManagementProductsController,
     ManagementCategoriesController,
     ManagementMediaController,
+    ManagementUsersController,
   ],
   providers: [
     ManagementAccessGuard,
@@ -24,6 +27,7 @@ import { ManagementProductsService } from './management-products.service.js';
     ManagementProductsService,
     ManagementCategoriesService,
     ManagementMediaService,
+    ManagementUsersService,
   ],
 })
 export class ManagementModule {}

@@ -256,7 +256,8 @@ export class AuthService {
           'Informe um nome real com pelo menos 2 e no máximo 130 caracteres.',
       });
     }
-    if (!validUsername(username)) {
+    const cleanUsername = username.trim().replace(/^@+/, '');
+    if (!validUsername(cleanUsername)) {
       throw new ConflictException({
         code: 'INVALID_USERNAME',
         message:
@@ -434,6 +435,174 @@ export class AuthService {
       throw new ConflictException({
         code: 'INVALID_INVITATION',
         message: 'Convite inválido ou indisponível.',
+      });
+    }
+  }
+
+  async completePasswordReset(
+    token: string,
+    realName: string,
+    username: string,
+    email: string,
+    password: string,
+  ): Promise<void> {
+    if (!token || token.length > 128) {
+      throw new ConflictException({
+        code: 'INVALID_RESET_TOKEN',
+        message:
+          'Este link de redefinição não existe, já foi usado ou foi revogado.',
+      });
+    }
+
+    if (!validFullName(realName)) {
+      throw new ConflictException({
+        code: 'INVALID_REAL_NAME',
+        message:
+          'Informe um nome real com pelo menos 2 e no máximo 130 caracteres.',
+      });
+    }
+    const cleanUsername = username.trim().replace(/^@+/, '');
+    if (!validUsername(cleanUsername)) {
+      throw new ConflictException({
+        code: 'INVALID_USERNAME',
+        message:
+          'O nome de usuário deve ter de 3 a 30 caracteres e usar letras, números, ponto, hífen ou sublinhado.',
+      });
+    }
+    if (!validPassword(password)) {
+      throw new ConflictException({
+        code: 'INVALID_PASSWORD',
+        message: 'A senha deve ter entre 8 e 130 caracteres.',
+      });
+    }
+
+    const now = new Date();
+    const invitation = await this.prisma.invitation.findUnique({
+      where: { tokenHash: tokenHash(token) },
+      include: { user: true },
+    });
+    if (
+      !invitation ||
+      invitation.usedAt ||
+      invitation.revokedAt ||
+      !invitation.user.username ||
+      invitation.user.status === 'blocked' ||
+      invitation.user.status === 'removed' ||
+      invitation.user.status === 'pending_invitation'
+    ) {
+      throw new ConflictException({
+        code: 'INVALID_RESET_TOKEN',
+        message:
+          'Este link de redefinição não existe, já foi usado ou foi revogado.',
+      });
+    }
+
+    if (invitation.expiresAt <= now) {
+      throw new ConflictException({
+        code: 'RESET_TOKEN_EXPIRED',
+        message:
+          'Este link de redefinição expirou. Solicite um novo ao administrador.',
+      });
+    }
+
+    if (invitation.attemptCount >= INVITATION_MAX_NAME_ATTEMPTS) {
+      throw new HttpException(
+        {
+          code: 'RESET_ATTEMPTS_EXCEEDED',
+          message:
+            'Limite de tentativas atingido. Solicite um novo link ao administrador.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const realNameMatches =
+      normalizeRealName(realName) ===
+      normalizeRealName(invitation.user.realName);
+    const usernameMatches =
+      cleanUsername.toLocaleLowerCase('pt-BR') ===
+      invitation.user.username.toLocaleLowerCase('pt-BR');
+    const emailMatches =
+      email.trim().toLocaleLowerCase('pt-BR') ===
+      invitation.user.email.trim().toLocaleLowerCase('pt-BR');
+
+    if (!realNameMatches || !usernameMatches || !emailMatches) {
+      await this.prisma.invitation.updateMany({
+        where: {
+          id: invitation.id,
+          usedAt: null,
+          revokedAt: null,
+          attemptCount: { lt: INVITATION_MAX_NAME_ATTEMPTS },
+        },
+        data: {
+          attemptCount: { increment: 1 },
+        },
+      });
+      if (invitation.attemptCount + 1 >= INVITATION_MAX_NAME_ATTEMPTS) {
+        throw new HttpException(
+          {
+            code: 'RESET_ATTEMPTS_EXCEEDED',
+            message:
+              'Limite de tentativas atingido. Solicite um novo link ao administrador.',
+          },
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      throw new ConflictException({
+        code: 'PASSWORD_RESET_IDENTITY_MISMATCH',
+        message:
+          'Os dados de identificação informados (nome completo, usuário ou e-mail) não correspondem a esta conta.',
+      });
+    }
+
+    const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+    const result = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.invitation.updateMany({
+        where: {
+          id: invitation.id,
+          usedAt: null,
+          revokedAt: null,
+          expiresAt: { gt: now },
+          attemptCount: { lt: INVITATION_MAX_NAME_ATTEMPTS },
+        },
+        data: { usedAt: now },
+      });
+      if (claimed.count !== 1) return false;
+
+      await tx.user.update({
+        where: { id: invitation.userId },
+        data: {
+          passwordHash,
+          status: 'active',
+          lastActivityAt: now,
+        },
+      });
+
+      await tx.session.updateMany({
+        where: { userId: invitation.userId, revokedAt: null },
+        data: {
+          revokedAt: now,
+          revocationReason: 'password_reset',
+        },
+      });
+
+      await tx.auditEvent.create({
+        data: {
+          actorUserId: invitation.userId,
+          action: 'user.password_reset_completed',
+          resourceType: 'user',
+          resourceId: invitation.userId,
+          summary: `Redefinição de senha concluída por "${invitation.user.realName}" (${invitation.user.email}).`,
+        },
+      });
+      return true;
+    });
+
+    if (!result) {
+      throw new ConflictException({
+        code: 'INVALID_RESET_TOKEN',
+        message:
+          'Este link de redefinição não existe, já foi usado ou foi revogado.',
       });
     }
   }

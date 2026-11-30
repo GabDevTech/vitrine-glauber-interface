@@ -20,6 +20,11 @@ const router = createRouter({
       meta: { title: 'Aceitar convite' },
     },
     {
+      path: '/gestao/senha/redefinir',
+      component: () => import('../pages/ManagementPasswordResetPage.vue'),
+      meta: { title: 'Redefinir senha' },
+    },
+    {
       path: '/gestao',
       component: () => import('../layouts/ManagementLayout.vue'),
       meta: { requiresSession: true },
@@ -51,6 +56,11 @@ const router = createRouter({
           path: 'categorias',
           component: () => import('../pages/ManagementCategoriesPage.vue'),
           meta: { title: 'Categorias', requiresAdmin: true },
+        },
+        {
+          path: 'usuarios',
+          component: () => import('../pages/ManagementUsersPage.vue'),
+          meta: { title: 'Contas', requiresAdmin: true },
         },
       ],
     },

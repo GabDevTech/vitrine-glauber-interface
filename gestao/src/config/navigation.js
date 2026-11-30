@@ -25,6 +25,13 @@ export const navigation = [
     to: '/gestao/categorias',
     adminOnly: true,
   },
+  {
+    label: 'Contas',
+    shortLabel: 'Contas',
+    icon: 'group',
+    to: '/gestao/usuarios',
+    adminOnly: true,
+  },
 ]
 export const publicSiteUrl =
   import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:4180/'

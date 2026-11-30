@@ -99,4 +99,19 @@ export const managementApi = {
   deactivateCategory: (id) => requestJson('POST', `/categories/${id}/deactivate`, {}),
   activateCategory: (id) => requestJson('POST', `/categories/${id}/activate`, {}),
   deleteCategory: (id) => requestJson('DELETE', `/categories/${id}`),
+
+  listUsers: () => requestJson('GET', '/users'),
+  createUser: (payload) => requestJson('POST', '/users', payload),
+  updateUserRoles: (id, roles) =>
+    requestJson('PATCH', `/users/${id}/roles`, { roles }),
+  blockUser: (id) => requestJson('POST', `/users/${id}/block`, {}),
+  unblockUser: (id) => requestJson('POST', `/users/${id}/unblock`, {}),
+  resendUserInvitation: (id) =>
+    requestJson('POST', `/users/${id}/resend-invitation`, {}),
+  cancelUserInvitation: (id) =>
+    requestJson('POST', `/users/${id}/cancel-invitation`, {}),
+  resetUserPassword: (id) => requestJson('POST', `/users/${id}/reset-password`, {}),
+  removeUser: (id) => requestJson('DELETE', `/users/${id}`),
+  listAuditEvents: (page = 1, perPage = 30) =>
+    requestJson('GET', `/audit-events?page=${page}&perPage=${perPage}`),
 }

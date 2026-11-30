@@ -14,6 +14,7 @@ Demonstrar uma rotina editorial simples para organizar os boxes e os produtos da
 | Produtos             | Buscar, filtrar, criar e editar um produto vinculado a um box       |
 | Revisões             | Trabalhar com cadastros ainda não publicados                        |
 | Categorias           | Criar, editar, ativar, desativar e excluir categorias (`admin`)     |
+| Contas               | Convidar, gerenciar papéis, bloquear, resetar senha e remover (`admin`) |
 | Preferências e saída | Alternar o tema e encerrar a sessão autenticada                     |
 
 Os estados editoriais são `rascunho`, `em-revisao`, `pronto`, `publicado` e `inativado`. Os rótulos visíveis são definidos em `gestao/src/config/statuses.js`. A ação de publicar atualiza a vitrine pública e a ação de inativar retira o item do ar sem apagar o histórico.

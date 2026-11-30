@@ -1,6 +1,6 @@
 # Contrato da API
 
-Status: a rota de saúde, as rotas públicas de consulta ao catálogo, o primeiro fluxo de autenticação da gestão e as rotas editoriais de boxes, produtos, categorias e mídias (`/api/v1/management/boxes`, `/products`, `/categories`, `/media`) estão implementados. A gestão ainda mantém boxes, produtos e mídias no armazenamento local do navegador até a integração da interface; conta própria, notificações e administração de usuários seguem pendentes.
+Status: a rota de saúde, as rotas públicas de consulta ao catálogo, a autenticação da gestão, as rotas editoriais de boxes, produtos, categorias e mídias (`/api/v1/management/boxes`, `/products`, `/categories`, `/media`) e a administração de contas, convites, papéis, presença e auditoria (`/api/v1/management/users`, `/audit-events`) estão implementados e integrados ao painel de gestão. Conta própria (`/management/me/*`) e notificações seguem pendentes.
 
 ## Objetivo e convenções
 
@@ -73,6 +73,7 @@ POST /api/v1/auth/login
 POST /api/v1/auth/logout
 GET  /api/v1/auth/me
 POST /api/v1/auth/invitations/accept
+POST /api/v1/auth/password-reset/complete
 ```
 
 O primeiro Admin é criado pelo comando interativo `npm run admin:bootstrap`, executado em `api/`. Antes de pedir nome, e-mail ou confirmação, o comando consulta somente contas que tenham o papel `admin`; outras contas de gestão não impedem o bootstrap. Se encontrar uma única conta Admin pendente, sem nome de usuário e senha, informa que outra execução provavelmente criou o convite primeiro e que não foi criada uma segunda conta. Se já houver outro Admin, encerra com mensagem de conta Admin existente. A mesma verificação, restrita a Admins, é repetida dentro da transação para evitar criação concorrente. Sem Admins no banco, pede nome real completo e e-mail, exige a confirmação literal `CRIAR ADMIN` e cria uma conta pendente com papel `admin`. Exibe uma única vez um link de uso único, válido por 24 horas; não envia e-mail nem grava o token em texto puro. Em produção, `MANAGEMENT_ORIGIN` precisa ser HTTPS. Um novo bootstrap é permitido após a remoção de todos os Admins, mesmo que ainda existam contas de outros papéis. O reenvio de um convite pendente ou expirado ainda não tem fluxo próprio.
