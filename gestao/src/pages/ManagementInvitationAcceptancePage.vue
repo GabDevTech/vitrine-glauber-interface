@@ -2,9 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ManagementBrand from '../components/layout/ManagementBrand.vue'
+import { useManagementCatalog } from '../stores/catalog'
+import { useManagementSession } from '../stores/session'
 import { AuthApiError, acceptInvitation } from '../services/authService'
 
 const router = useRouter()
+const session = useManagementSession()
+const catalog = useManagementCatalog()
 const token = ref('')
 const realName = ref('')
 const username = ref('')
@@ -79,6 +83,8 @@ async function submit() {
     })
     submitted.value = true
     sessionStorage.removeItem(invitationTokenStorageKey)
+    session.user = null
+    catalog.clear()
     await router.replace({ path: '/gestao/login', query: { convite: 'aceito' } })
   } catch (cause) {
     if (cause instanceof AuthApiError && cause.code === 'INVITATION_EXPIRED') {
@@ -158,7 +164,7 @@ async function submit() {
             <q-input
               v-model="realName"
               outlined
-              label="Nome real completo"
+              label="Nome completo"
               autocomplete="name"
               maxlength="130"
               required

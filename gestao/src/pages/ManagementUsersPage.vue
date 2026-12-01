@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { managementApi } from '../services/managementApi'
 import { useManagementSession } from '../stores/session'
@@ -60,12 +60,18 @@ const roleOptions = [
     description: 'Revisa, aprova, devolve e publica conteúdos.',
   },
   {
-    value: 'admin',
-    label: 'Administrador',
-    shortLabel: 'Admin',
-    description: 'Gerencia contas, papéis, categorias e todo o catálogo.',
+    value: 'coadmin',
+    label: 'Co-admin',
+    shortLabel: 'Co-admin',
+    description: 'Gerencia contas de Editor e Moderador, categorias e todo o catálogo.',
   },
 ]
+
+const isMainAdmin = computed(() => (session.user?.roles || []).includes('admin'))
+
+const availableRoleOptions = computed(() =>
+  roleOptions.filter((role) => role.value !== 'coadmin' || isMainAdmin.value),
+)
 
 const statusLabels = {
   active: 'Ativa',
@@ -96,11 +102,7 @@ const filteredUsers = computed(() => {
     const realName = String(item.realName || item.name || '').toLowerCase()
     const email = String(item.email || '').toLowerCase()
     const username = String(item.username || '').toLowerCase()
-    return (
-      realName.includes(query) ||
-      email.includes(query) ||
-      username.includes(query)
-    )
+    return realName.includes(query) || email.includes(query) || username.includes(query)
   })
 })
 
@@ -126,19 +128,31 @@ function presenceKey(user) {
   return 'offline'
 }
 
+function canManageUser(user) {
+  if (isCurrentUser(user)) return false
+  const targetRoles = user.roles || []
+  if (targetRoles.includes('admin')) return false
+  if (isMainAdmin.value) return true
+  return !targetRoles.includes('coadmin')
+}
+
 function roleLabel(role) {
   if (role === 'admin') return 'Admin'
+  if (role === 'coadmin') return 'Co-admin'
   if (role === 'moderator') return 'Moderador'
   return 'Editor'
 }
 
+function userInitials(user) {
+  const source = (user?.realName || user?.name || user?.username || 'VG').trim()
+  const parts = source.split(/\s+/).filter(Boolean)
+  if (parts.length >= 2)
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+  return source.slice(0, 2).toUpperCase() || 'VG'
+}
+
 function toggleRoleInList(list, role) {
-  const idx = list.indexOf(role)
-  if (idx >= 0) {
-    if (list.length > 1) list.splice(idx, 1)
-  } else {
-    list.push(role)
-  }
+  list.splice(0, list.length, role)
 }
 
 async function loadUsers() {
@@ -156,11 +170,20 @@ async function loadUsers() {
   }
 }
 
+async function refreshUsersSilently() {
+  try {
+    const response = await managementApi.listUsers()
+    if (Array.isArray(response?.data)) {
+      users.value = response.data
+    }
+  } catch {
+    // Falha transitória de rede ignorada na atualização silenciosa.
+  }
+}
+
 function upsertUserInList(updated) {
   if (!updated || updated.id === undefined) return
-  const index = users.value.findIndex(
-    (item) => String(item.id) === String(updated.id),
-  )
+  const index = users.value.findIndex((item) => String(item.id) === String(updated.id))
   if (index >= 0) {
     users.value.splice(index, 1, updated)
   } else {
@@ -177,11 +200,7 @@ function openCreateDialog() {
   createDialogOpen.value = true
 }
 
-function showGeneratedLink(
-  url,
-  title = 'Link de convite gerado',
-  mode = 'invitation',
-) {
+function showGeneratedLink(url, title = 'Link de convite gerado', mode = 'invitation') {
   if (!url) return
   generatedLink.value = url
   generatedLinkTitle.value = title
@@ -231,9 +250,11 @@ async function submitCreateUser() {
 
 function openRolesDialog(user) {
   editingUser.value = user
-  editingRoles.value = Array.isArray(user.roles) && user.roles.length
-    ? [...user.roles]
-    : ['editor']
+  const currentRoles = Array.isArray(user.roles) ? user.roles : []
+  const highestRole = ['admin', 'moderator', 'editor'].find((role) =>
+    currentRoles.includes(role),
+  )
+  editingRoles.value = [highestRole || 'editor']
   rolesDialogOpen.value = true
 }
 
@@ -367,8 +388,7 @@ async function handleToggleBlock(user) {
   } catch (failure) {
     quasar.notify({
       type: 'negative',
-      message:
-        failure.message || 'Não foi possível alterar o bloqueio da conta.',
+      message: failure.message || 'Não foi possível alterar o bloqueio da conta.',
     })
   } finally {
     busyUserId.value = null
@@ -422,14 +442,41 @@ async function copyInvitationLink() {
   }
 }
 
+let presenceEventSource = null
+let presenceRefreshInterval = null
+
 onMounted(() => {
   loadUsers()
+  if (typeof EventSource !== 'undefined') {
+    presenceEventSource = new EventSource('/api/v1/management/users/events', {
+      withCredentials: true,
+    })
+    presenceEventSource.addEventListener('presence', () => {
+      refreshUsersSilently()
+    })
+  }
+  presenceRefreshInterval = setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      refreshUsersSilently()
+    }
+  }, 30000)
+})
+
+onBeforeUnmount(() => {
+  if (presenceEventSource) {
+    presenceEventSource.close()
+    presenceEventSource = null
+  }
+  if (presenceRefreshInterval) {
+    clearInterval(presenceRefreshInterval)
+    presenceRefreshInterval = null
+  }
 })
 </script>
 <template>
   <section class="workspace-page">
     <PageHeading
-      title="Contas"
+      title="Equipe"
       description="Gerencie convites, papéis de acesso, bloqueios e presença da equipe na área de gestão."
     >
       <template #actions>
@@ -496,20 +543,32 @@ onMounted(() => {
           </tr>
           <tr v-for="item in filteredUsers" :key="item.id">
             <td>
-              <div class="user-person-cell">
-                <div class="user-name-line">
-                  <strong>{{ item.realName || item.name }}</strong>
-                  <span v-if="isCurrentUser(item)" class="self-account-badge">
-                    Sua conta
-                  </span>
+              <div class="user-person-row">
+                <span class="user-list-avatar" aria-hidden="true">
+                  <img
+                    v-if="item.avatarUrl"
+                    :src="item.avatarUrl"
+                    alt=""
+                    width="40"
+                    height="40"
+                  />
+                  <template v-else>{{ userInitials(item) }}</template>
+                </span>
+                <div class="user-person-cell">
+                  <div class="user-name-line">
+                    <strong>{{ item.realName || item.name }}</strong>
+                    <span v-if="isCurrentUser(item)" class="self-account-badge">
+                      Sua conta
+                    </span>
+                  </div>
+                  <p class="record-subtext">
+                    <template v-if="item.username">@{{ item.username }}</template>
+                    <template v-else>
+                      <em>Aguardando aceite do convite</em>
+                    </template>
+                  </p>
+                  <p class="record-subtext">{{ item.email }}</p>
                 </div>
-                <p class="record-subtext">
-                  <template v-if="item.username">@{{ item.username }}</template>
-                  <template v-else>
-                    <em>Aguardando aceite do convite</em>
-                  </template>
-                </p>
-                <p class="record-subtext">{{ item.email }}</p>
               </div>
             </td>
             <td>
@@ -526,22 +585,16 @@ onMounted(() => {
             </td>
             <td>
               <div class="user-status-cell">
-                <span
-                  class="status-pill"
-                  :class="statusPillClass(item.status)"
-                >
+                <span class="status-pill" :class="statusPillClass(item.status)">
                   {{ statusLabels[item.status] || item.status }}
                 </span>
-                <span
-                  class="presence-line"
-                  :class="`presence-${presenceKey(item)}`"
-                >
+                <span class="presence-line" :class="`presence-${presenceKey(item)}`">
                   {{ presenceLabels[presenceKey(item)] }}
                 </span>
               </div>
             </td>
             <td class="record-actions">
-              <template v-if="item.status !== 'removed'">
+              <template v-if="item.status !== 'removed' && canManageUser(item)">
                 <q-btn
                   flat
                   dense
@@ -615,7 +668,7 @@ onMounted(() => {
           <q-input
             v-model="createForm.realName"
             outlined
-            label="Nome real completo"
+            label="Nome Completo"
             maxlength="120"
           />
           <q-input
@@ -629,7 +682,7 @@ onMounted(() => {
             <span class="picker-label">Papéis de acesso</span>
             <div class="roles-picker-list">
               <button
-                v-for="role in roleOptions"
+                v-for="role in availableRoleOptions"
                 :key="role.value"
                 type="button"
                 class="role-choice-btn"
@@ -640,7 +693,9 @@ onMounted(() => {
                 @click="toggleRoleInList(createForm.roles, role.value)"
               >
                 <div class="role-choice-header">
-                  <strong>{{ role.label }}</strong>
+                  <span class="role-chip" :class="`role-${role.value}`">{{
+                    role.label
+                  }}</span>
                   <q-icon
                     :name="
                       createForm.roles.includes(role.value)
@@ -674,15 +729,13 @@ onMounted(() => {
         <q-card-section>
           <div class="text-h6">Papéis da conta</div>
           <p v-if="editingUser" class="record-subtext">
-            {{ editingUser.realName || editingUser.name }} ({{
-              editingUser.email
-            }})
+            {{ editingUser.realName || editingUser.name }} ({{ editingUser.email }})
           </p>
         </q-card-section>
         <q-card-section class="q-gutter-md">
           <div class="roles-picker-list">
             <button
-              v-for="role in roleOptions"
+              v-for="role in availableRoleOptions"
               :key="role.value"
               type="button"
               class="role-choice-btn"
@@ -691,7 +744,9 @@ onMounted(() => {
               @click="toggleRoleInList(editingRoles, role.value)"
             >
               <div class="role-choice-header">
-                <strong>{{ role.label }}</strong>
+                <span class="role-chip" :class="`role-${role.value}`">{{
+                  role.label
+                }}</span>
                 <q-icon
                   :name="
                     editingRoles.includes(role.value)
@@ -727,14 +782,13 @@ onMounted(() => {
         <q-card-section class="q-gutter-md">
           <p v-if="generatedLinkMode === 'password_reset'" class="invitation-link-notice">
             Este link é de <strong>uso único</strong> e válido por
-            <strong>24 horas</strong>. Envie-o para a pessoa abrir o link e
-            confirmar seu nome completo e nome de usuário para definir a nova
-            senha.
+            <strong>24 horas</strong>. Envie-o para a pessoa abrir o link e confirmar seu
+            nome completo e nome de usuário para definir a nova senha.
           </p>
           <p v-else class="invitation-link-notice">
             Este link é de <strong>uso único</strong> e válido por
-            <strong>24 horas</strong>. Envie-o diretamente para a pessoa
-            convidada concluir o cadastro.
+            <strong>24 horas</strong>. Envie-o diretamente para a pessoa convidada
+            concluir o cadastro.
           </p>
           <q-input
             :model-value="generatedLink"
@@ -769,9 +823,7 @@ onMounted(() => {
         <q-card-section>
           <p>
             Tem certeza de que deseja remover a conta de
-            <strong>{{
-              removingUser?.realName || removingUser?.name
-            }}</strong>
+            <strong>{{ removingUser?.realName || removingUser?.name }}</strong>
             ({{ removingUser?.email }})? As sessões ativas serão encerradas.
           </p>
         </q-card-section>
@@ -863,6 +915,30 @@ onMounted(() => {
   color: var(--muted, #53627a);
   padding: 36px 20px !important;
 }
+.user-person-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.user-list-avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--blue-soft, #eaf0ff);
+  color: var(--blue, #1746c8);
+  font-size: 0.75rem;
+  font-weight: 600;
+  overflow: hidden;
+  flex: none;
+  border: 1px solid var(--line, #dce2eb);
+}
+.user-list-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .user-person-cell {
   display: grid;
   gap: 2px;
@@ -904,16 +980,20 @@ onMounted(() => {
   color: var(--text, #17233b);
 }
 .role-chip.role-admin {
-  background: #eaf0ff;
-  color: #1746c8;
+  background: #111827;
+  color: #ffffff;
+}
+.role-chip.role-coadmin {
+  background: #fef3c7;
+  color: #b45309;
 }
 .role-chip.role-moderator {
-  background: #fff1bb;
-  color: #755500;
+  background: #fde8e8;
+  color: #b91c1c;
 }
 .role-chip.role-editor {
-  background: #dcf0e6;
-  color: #246a4e;
+  background: #e6f4ea;
+  color: #137333;
 }
 .user-status-cell {
   display: grid;

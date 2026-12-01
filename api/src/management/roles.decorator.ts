@@ -1,6 +1,6 @@
 import { SetMetadata } from '@nestjs/common';
 
-export type ManagementRole = 'editor' | 'moderator' | 'admin';
+export type ManagementRole = 'editor' | 'moderator' | 'coadmin' | 'admin';
 
 export const ROLES_KEY = 'management_roles';
 

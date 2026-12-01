@@ -3,13 +3,17 @@ import {
   Controller,
   Delete,
   Get,
+  type MessageEvent,
   Param,
   Patch,
   Post,
   Query,
   Req,
+  Sse,
   UseGuards,
 } from '@nestjs/common';
+import type { Observable } from 'rxjs';
+import { PresenceEventsService } from '../auth/presence-events.service.js';
 import {
   ManagementAccessGuard,
   type ManagementRequest,
@@ -21,80 +25,122 @@ import type { JsonBody } from './editorial-validation.js';
 @Controller('management')
 @UseGuards(ManagementAccessGuard)
 export class ManagementUsersController {
-  constructor(private readonly users: ManagementUsersService) {}
+  constructor(
+    private readonly users: ManagementUsersService,
+    private readonly presenceEvents: PresenceEventsService,
+  ) {}
 
   @Get('users')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   listUsers() {
     return this.users.list();
   }
 
   @Post('users')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   createUser(@Req() request: ManagementRequest, @Body() body: JsonBody = {}) {
-    return this.users.create(BigInt(request.managementUser!.id), body);
+    return this.users.create(
+      BigInt(request.managementUser!.id),
+      request.managementUser!.roles,
+      body,
+    );
+  }
+
+  @Sse('users/events')
+  @Roles('coadmin', 'admin')
+  streamUserEvents(): Observable<MessageEvent> {
+    return this.presenceEvents.stream();
   }
 
   @Get('users/:id')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   getUser(@Param('id') id: string) {
     return this.users.getById(id);
   }
 
   @Get('users/:id/presence')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   getUserPresence(@Param('id') id: string) {
     return this.users.getPresence(id);
   }
 
   @Patch('users/:id/roles')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   updateRoles(
     @Req() request: ManagementRequest,
     @Param('id') id: string,
     @Body() body: JsonBody = {},
   ) {
-    return this.users.updateRoles(BigInt(request.managementUser!.id), id, body);
+    return this.users.updateRoles(
+      BigInt(request.managementUser!.id),
+      request.managementUser!.roles,
+      id,
+      body,
+    );
   }
 
   @Post('users/:id/block')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   blockUser(@Req() request: ManagementRequest, @Param('id') id: string) {
-    return this.users.block(BigInt(request.managementUser!.id), id);
+    return this.users.block(
+      BigInt(request.managementUser!.id),
+      request.managementUser!.roles,
+      id,
+    );
   }
 
   @Post('users/:id/unblock')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   unblockUser(@Req() request: ManagementRequest, @Param('id') id: string) {
-    return this.users.unblock(BigInt(request.managementUser!.id), id);
+    return this.users.unblock(
+      BigInt(request.managementUser!.id),
+      request.managementUser!.roles,
+      id,
+    );
   }
 
   @Post('users/:id/resend-invitation')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   resendInvitation(@Req() request: ManagementRequest, @Param('id') id: string) {
-    return this.users.resendInvitation(BigInt(request.managementUser!.id), id);
+    return this.users.resendInvitation(
+      BigInt(request.managementUser!.id),
+      request.managementUser!.roles,
+      id,
+    );
   }
 
   @Post('users/:id/cancel-invitation')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   cancelInvitation(@Req() request: ManagementRequest, @Param('id') id: string) {
-    return this.users.cancelInvitation(BigInt(request.managementUser!.id), id);
+    return this.users.cancelInvitation(
+      BigInt(request.managementUser!.id),
+      request.managementUser!.roles,
+      id,
+    );
   }
 
   @Post('users/:id/reset-password')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   resetPassword(@Req() request: ManagementRequest, @Param('id') id: string) {
-    return this.users.resetPassword(BigInt(request.managementUser!.id), id);
+    return this.users.resetPassword(
+      BigInt(request.managementUser!.id),
+      request.managementUser!.roles,
+      id,
+    );
   }
 
   @Delete('users/:id')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   removeUser(@Req() request: ManagementRequest, @Param('id') id: string) {
-    return this.users.remove(BigInt(request.managementUser!.id), id);
+    return this.users.remove(
+      BigInt(request.managementUser!.id),
+      request.managementUser!.roles,
+      id,
+    );
   }
 
   @Get('audit-events')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   listAuditEvents(@Query() query: Record<string, unknown>) {
     return this.users.listAuditEvents(query);
   }

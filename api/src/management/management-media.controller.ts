@@ -30,7 +30,7 @@ export class ManagementMediaController {
   constructor(private readonly media: ManagementMediaService) {}
 
   @Post()
-  @Roles('editor', 'moderator', 'admin')
+  @Roles('editor', 'moderator', 'coadmin', 'admin')
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize: MAX_MEDIA_BYTES },
@@ -49,7 +49,7 @@ export class ManagementMediaController {
   }
 
   @Get(':id')
-  @Roles('editor', 'moderator', 'admin')
+  @Roles('editor', 'moderator', 'coadmin', 'admin')
   @Header('Cache-Control', 'no-store')
   async get(@Param('id') id: string): Promise<StreamableFile> {
     const bytes = await this.media.getBytes(id);
@@ -57,13 +57,13 @@ export class ManagementMediaController {
   }
 
   @Post(':id/unlink')
-  @Roles('editor', 'moderator', 'admin')
+  @Roles('editor', 'moderator', 'coadmin', 'admin')
   unlink(@Req() request: ManagementRequest, @Param('id') id: string) {
     return this.media.unlinkFromDrafts(BigInt(request.managementUser!.id), id);
   }
 
   @Delete(':id')
-  @Roles('moderator', 'admin')
+  @Roles('moderator', 'coadmin', 'admin')
   remove(@Req() request: ManagementRequest, @Param('id') id: string) {
     return this.media.remove(BigInt(request.managementUser!.id), id);
   }

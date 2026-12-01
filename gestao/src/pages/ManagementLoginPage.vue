@@ -54,6 +54,13 @@ async function enter(credentials) {
         <p v-if="route.query.convite === 'aceito'" class="login-success" role="status">
           A conta foi criada. Entre com o nome de usuário ou e-mail e a senha que definiu.
         </p>
+        <p
+          v-else-if="route.query.senha === 'alterada'"
+          class="login-success"
+          role="status"
+        >
+          Sua senha foi alterada com sucesso. Entre novamente com a nova senha.
+        </p>
         <ManagementLoginForm :loading="session.loading" @submit="enter" />
         <p v-if="error" class="login-error" role="alert">{{ error }}</p>
         <a :href="publicSiteUrl" class="management-text-link login-back"

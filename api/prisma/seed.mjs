@@ -274,6 +274,14 @@ async function seed() {
               },
             });
             counts.categories++;
+          } else if (
+            category.id === 'alimentacao' &&
+            row.name === 'Sabores da terra'
+          ) {
+            row = await tx.category.update({
+              where: { id: row.id },
+              data: { name: category.label },
+            });
           }
           categoryIds.set(category.id, row.id);
         }

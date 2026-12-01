@@ -2,9 +2,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ManagementBrand from '../components/layout/ManagementBrand.vue'
+import { useManagementCatalog } from '../stores/catalog'
+import { useManagementSession } from '../stores/session'
 import { AuthApiError, completePasswordReset } from '../services/authService'
 
 const router = useRouter()
+const session = useManagementSession()
+const catalog = useManagementCatalog()
 const token = ref('')
 const realName = ref('')
 const username = ref('')
@@ -62,6 +66,8 @@ async function submit() {
     })
     submitted.value = true
     sessionStorage.removeItem(resetTokenStorageKey)
+    session.user = null
+    catalog.clear()
     await router.replace({ path: '/gestao/login', query: { senha: 'redefinida' } })
   } catch (cause) {
     if (

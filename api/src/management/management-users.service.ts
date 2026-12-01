@@ -1,7 +1,9 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   Prisma,
@@ -9,6 +11,7 @@ import {
   type UserStatus,
 } from '../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { PresenceEventsService } from '../auth/presence-events.service.js';
 import {
   INVITATION_LIFETIME_HOURS,
   createOpaqueToken,
@@ -25,7 +28,7 @@ import {
   throwIfValidationErrors,
 } from './editorial-validation.js';
 
-export type ManagedRoleCode = 'editor' | 'moderator' | 'admin';
+export type ManagedRoleCode = 'editor' | 'moderator' | 'coadmin' | 'admin';
 export type PresenceStatus = 'online' | 'idle' | 'offline';
 export type PresenceLabel = 'Online agora' | 'Ausente' | 'Offline';
 
@@ -40,6 +43,7 @@ export type SerializedUser = {
   username: string | null;
   realName: string;
   email: string;
+  avatarUrl: string | null;
   status: UserStatus;
   roles: ManagedRoleCode[];
   presence: UserPresenceSummary;
@@ -75,12 +79,14 @@ export type SerializedAuditEvent = {
 const ALLOWED_ROLES: readonly ManagedRoleCode[] = [
   'editor',
   'moderator',
+  'coadmin',
   'admin',
 ];
 const ROLE_ORDER: Record<ManagedRoleCode, number> = {
   editor: 0,
   moderator: 1,
-  admin: 2,
+  coadmin: 2,
+  admin: 3,
 };
 const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -155,7 +161,7 @@ export function parseRolesList(
   errors: FieldErrors,
 ): ManagedRoleCode[] {
   if (!Array.isArray(raw) || raw.length === 0) {
-    addFieldError(errors, 'roles', 'Selecione pelo menos um papel de acesso.');
+    addFieldError(errors, 'roles', 'Selecione um papel de acesso.');
     return [];
   }
   const unique = new Set<ManagedRoleCode>();
@@ -167,13 +173,52 @@ export function parseRolesList(
       addFieldError(
         errors,
         'roles',
-        'Papel inválido. Use apenas editor, moderator ou admin.',
+        'Papel inválido. Use apenas editor, moderator, coadmin ou admin.',
       );
       return [];
     }
     unique.add(item as ManagedRoleCode);
   }
-  return [...unique].sort((a, b) => ROLE_ORDER[a] - ROLE_ORDER[b]);
+  if (unique.size > 1) {
+    addFieldError(errors, 'roles', 'Selecione apenas um papel de acesso.');
+    return [];
+  }
+  return [...unique];
+}
+
+export function assertRoleAssignmentAllowed(
+  actorRoles: readonly string[],
+  targetRoles: readonly ManagedRoleCode[],
+): void {
+  if (targetRoles.includes('admin')) {
+    throw new ForbiddenException({
+      code: 'ADMIN_ROLE_RESTRICTED',
+      message:
+        'Apenas uma conta administrador pode existir e ela é criada exclusivamente pelo bootstrap.',
+    });
+  }
+  if (!actorRoles.includes('admin') && targetRoles.includes('coadmin')) {
+    throw new ForbiddenException({
+      code: 'INSUFFICIENT_ROLE_HIERARCHY',
+      message:
+        'Apenas o administrador principal pode nomear ou alterar Co-admins.',
+    });
+  }
+}
+
+export function assertCanManageTargetUser(
+  actorRoles: readonly string[],
+  targetUserRoles: readonly string[],
+): void {
+  if (
+    !actorRoles.includes('admin') &&
+    (targetUserRoles.includes('coadmin') || targetUserRoles.includes('admin'))
+  ) {
+    throw new ForbiddenException({
+      code: 'INSUFFICIENT_ROLE_HIERARCHY',
+      message: 'Você só pode gerenciar contas de cargos inferiores ao seu.',
+    });
+  }
 }
 
 export function computeUserPresence(
@@ -276,6 +321,9 @@ function serializeUser(
     username: user.username,
     realName: user.realName,
     email: user.email,
+    avatarUrl: user.avatarMediaId
+      ? `/api/v1/management/media/${user.avatarMediaId.toString()}`
+      : null,
     status: effectiveStatus,
     roles,
     presence: computeUserPresence(user.sessions, user.lastActivityAt, now),
@@ -317,7 +365,10 @@ function serializeAuditEvent(event: AuditEventRecord): SerializedAuditEvent {
 
 @Injectable()
 export class ManagementUsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly presenceEvents?: PresenceEventsService,
+  ) {}
 
   private async expireOverduePendingInvitations(now: Date): Promise<void> {
     await this.prisma.user.updateMany({
@@ -407,12 +458,17 @@ export class ManagementUsersService {
     };
   }
 
-  async create(actorUserId: bigint, body: JsonBody) {
+  async create(
+    actorUserId: bigint,
+    actorRoles: readonly string[],
+    body: JsonBody,
+  ) {
     const errors: FieldErrors = {};
     const realName = normalizeInviteRealName(body.realName, errors);
     const email = normalizeInviteEmail(body.email, errors);
     const roles = parseRolesList(body.roles, errors);
     throwIfValidationErrors(errors);
+    assertRoleAssignmentAllowed(actorRoles, roles);
 
     const rawToken = createOpaqueToken();
     const now = new Date();
@@ -468,6 +524,7 @@ export class ManagementUsersService {
     });
 
     const user = await this.loadUserOrThrow(createdId);
+    this.presenceEvents?.emit('user_created');
     return {
       data: {
         user: serializeUser(user, now),
@@ -476,23 +533,33 @@ export class ManagementUsersService {
     };
   }
 
-  async updateRoles(actorUserId: bigint, rawId: string, body: JsonBody) {
+  async updateRoles(
+    actorUserId: bigint,
+    actorRoles: readonly string[],
+    rawId: string,
+    body: JsonBody,
+  ) {
     const id = parseBigIntId(rawId, 'user');
     const errors: FieldErrors = {};
     const roles = parseRolesList(body.roles, errors);
     throwIfValidationErrors(errors);
 
-    if (actorUserId === id && !roles.includes('admin')) {
+    if (actorUserId === id) {
       throw new ConflictException({
-        code: 'CANNOT_REMOVE_OWN_ADMIN',
-        message:
-          'Você não pode remover o papel de administrador da sua própria conta.',
+        code: 'CANNOT_MODIFY_SELF',
+        message: 'Você não pode remover/alterar o papel da sua própria conta.',
       });
     }
+
+    assertRoleAssignmentAllowed(actorRoles, roles);
 
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       const current = await this.loadUserOrThrow(id, tx);
+      assertCanManageTargetUser(
+        actorRoles,
+        current.roles.map((r) => r.role.code),
+      );
       if (current.status === 'removed') {
         throw new ConflictException({
           code: 'USER_ALREADY_REMOVED',
@@ -524,12 +591,17 @@ export class ManagementUsersService {
     });
 
     const updated = await this.loadUserOrThrow(id);
+    this.presenceEvents?.emit('roles_updated');
     return {
       data: serializeUser(updated, now),
     };
   }
 
-  async block(actorUserId: bigint, rawId: string) {
+  async block(
+    actorUserId: bigint,
+    actorRoles: readonly string[],
+    rawId: string,
+  ) {
     const id = parseBigIntId(rawId, 'user');
     if (actorUserId === id) {
       throw new ConflictException({
@@ -541,6 +613,10 @@ export class ManagementUsersService {
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       const current = await this.loadUserOrThrow(id, tx);
+      assertCanManageTargetUser(
+        actorRoles,
+        current.roles.map((r) => r.role.code),
+      );
       if (current.status === 'removed') {
         throw new ConflictException({
           code: 'USER_ALREADY_REMOVED',
@@ -582,17 +658,26 @@ export class ManagementUsersService {
     });
 
     const updated = await this.loadUserOrThrow(id);
+    this.presenceEvents?.emit('user_blocked');
     return {
       data: serializeUser(updated, now),
     };
   }
 
-  async unblock(actorUserId: bigint, rawId: string) {
+  async unblock(
+    actorUserId: bigint,
+    actorRoles: readonly string[],
+    rawId: string,
+  ) {
     const id = parseBigIntId(rawId, 'user');
     const now = new Date();
 
     await this.prisma.$transaction(async (tx) => {
       const current = await this.loadUserOrThrow(id, tx);
+      assertCanManageTargetUser(
+        actorRoles,
+        current.roles.map((r) => r.role.code),
+      );
       if (current.status !== 'blocked') {
         throw new ConflictException({
           code: 'USER_NOT_BLOCKED',
@@ -625,12 +710,17 @@ export class ManagementUsersService {
     });
 
     const updated = await this.loadUserOrThrow(id);
+    this.presenceEvents?.emit('user_unblocked');
     return {
       data: serializeUser(updated, now),
     };
   }
 
-  async resendInvitation(actorUserId: bigint, rawId: string) {
+  async resendInvitation(
+    actorUserId: bigint,
+    actorRoles: readonly string[],
+    rawId: string,
+  ) {
     const id = parseBigIntId(rawId, 'user');
     const rawToken = createOpaqueToken();
     const now = new Date();
@@ -640,6 +730,10 @@ export class ManagementUsersService {
 
     await this.prisma.$transaction(async (tx) => {
       const current = await this.loadUserOrThrow(id, tx);
+      assertCanManageTargetUser(
+        actorRoles,
+        current.roles.map((r) => r.role.code),
+      );
       if (
         current.status !== 'pending_invitation' &&
         current.status !== 'invitation_expired'
@@ -693,12 +787,20 @@ export class ManagementUsersService {
     };
   }
 
-  async cancelInvitation(actorUserId: bigint, rawId: string) {
+  async cancelInvitation(
+    actorUserId: bigint,
+    actorRoles: readonly string[],
+    rawId: string,
+  ) {
     const id = parseBigIntId(rawId, 'user');
     const now = new Date();
 
     await this.prisma.$transaction(async (tx) => {
       const current = await this.loadUserOrThrow(id, tx);
+      assertCanManageTargetUser(
+        actorRoles,
+        current.roles.map((r) => r.role.code),
+      );
       if (current.status !== 'pending_invitation') {
         throw new ConflictException({
           code: 'INVITATION_NOT_PENDING',
@@ -733,7 +835,11 @@ export class ManagementUsersService {
     };
   }
 
-  async resetPassword(actorUserId: bigint, rawId: string) {
+  async resetPassword(
+    actorUserId: bigint,
+    actorRoles: readonly string[],
+    rawId: string,
+  ) {
     const id = parseBigIntId(rawId, 'user');
     const rawToken = createOpaqueToken();
     const now = new Date();
@@ -743,6 +849,10 @@ export class ManagementUsersService {
 
     await this.prisma.$transaction(async (tx) => {
       const current = await this.loadUserOrThrow(id, tx);
+      assertCanManageTargetUser(
+        actorRoles,
+        current.roles.map((r) => r.role.code),
+      );
       if (current.status === 'removed') {
         throw new ConflictException({
           code: 'USER_ALREADY_REMOVED',
@@ -792,6 +902,7 @@ export class ManagementUsersService {
     });
 
     const updated = await this.loadUserOrThrow(id);
+    this.presenceEvents?.emit('password_reset_issued');
     return {
       data: {
         user: serializeUser(updated, now),
@@ -800,7 +911,11 @@ export class ManagementUsersService {
     };
   }
 
-  async remove(actorUserId: bigint, rawId: string) {
+  async remove(
+    actorUserId: bigint,
+    actorRoles: readonly string[],
+    rawId: string,
+  ) {
     const id = parseBigIntId(rawId, 'user');
     if (actorUserId === id) {
       throw new ConflictException({
@@ -812,6 +927,10 @@ export class ManagementUsersService {
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       const current = await this.loadUserOrThrow(id, tx);
+      assertCanManageTargetUser(
+        actorRoles,
+        current.roles.map((r) => r.role.code),
+      );
       if (current.status === 'removed') {
         throw new ConflictException({
           code: 'USER_ALREADY_REMOVED',
@@ -857,6 +976,7 @@ export class ManagementUsersService {
     });
 
     const updated = await this.loadUserOrThrow(id);
+    this.presenceEvents?.emit('user_removed');
     return {
       data: {
         removed: true as const,

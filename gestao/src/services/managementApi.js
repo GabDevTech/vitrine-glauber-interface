@@ -66,6 +66,22 @@ export async function uploadManagementMedia(file, kind) {
   return body.data
 }
 
+export async function uploadProfileAvatar(file) {
+  const token = await getCsrfToken()
+  const form = new FormData()
+  form.append('file', file)
+  const response = await fetch(`${apiBase}/me/avatar`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'X-CSRF-Token': token,
+    },
+    credentials: 'include',
+    body: form,
+  })
+  return readResponse(response)
+}
+
 export const managementApi = {
   listBoxes: (page = 1, perPage = 100) =>
     requestJson('GET', `/boxes?page=${page}&perPage=${perPage}`),
@@ -102,16 +118,18 @@ export const managementApi = {
 
   listUsers: () => requestJson('GET', '/users'),
   createUser: (payload) => requestJson('POST', '/users', payload),
-  updateUserRoles: (id, roles) =>
-    requestJson('PATCH', `/users/${id}/roles`, { roles }),
+  updateUserRoles: (id, roles) => requestJson('PATCH', `/users/${id}/roles`, { roles }),
   blockUser: (id) => requestJson('POST', `/users/${id}/block`, {}),
   unblockUser: (id) => requestJson('POST', `/users/${id}/unblock`, {}),
-  resendUserInvitation: (id) =>
-    requestJson('POST', `/users/${id}/resend-invitation`, {}),
-  cancelUserInvitation: (id) =>
-    requestJson('POST', `/users/${id}/cancel-invitation`, {}),
+  resendUserInvitation: (id) => requestJson('POST', `/users/${id}/resend-invitation`, {}),
+  cancelUserInvitation: (id) => requestJson('POST', `/users/${id}/cancel-invitation`, {}),
   resetUserPassword: (id) => requestJson('POST', `/users/${id}/reset-password`, {}),
   removeUser: (id) => requestJson('DELETE', `/users/${id}`),
   listAuditEvents: (page = 1, perPage = 30) =>
     requestJson('GET', `/audit-events?page=${page}&perPage=${perPage}`),
+
+  getMyProfile: () => requestJson('GET', '/me'),
+  changeMyPassword: (payload) => requestJson('POST', '/me/change-password', payload),
+  uploadMyAvatar: (file) => uploadProfileAvatar(file),
+  removeMyAvatar: () => requestJson('DELETE', '/me/avatar'),
 }

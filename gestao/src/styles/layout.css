@@ -22,12 +22,21 @@
   padding-inline: 12px;
 }
 .toolbar-profile {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin-inline: 4px 12px;
+  min-height: 44px;
+  padding: 4px 10px 4px 4px;
+  margin-inline: 4px 8px;
+  border-radius: 999px;
   font-size: 0.8125rem;
   font-weight: 600;
+  color: var(--text);
+  transition: background-color 140ms;
+}
+.toolbar-profile:hover,
+.toolbar-profile.router-link-active {
+  background: var(--soft);
 }
 .profile-avatar {
   display: grid;
@@ -38,6 +47,13 @@
   color: var(--blue);
   border-radius: 50%;
   font-size: 0.75rem;
+  overflow: hidden;
+  flex: none;
+}
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .toolbar-profile small {
   display: block;
@@ -45,25 +61,8 @@
   color: var(--muted);
   font-size: 0.6875rem;
 }
-.toolbar-search + .demo-label {
-  margin-left: 12px;
-}
 .toolbar-brand {
   display: none;
-}
-.demo-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 0.75rem;
-  margin-right: 12px;
-}
-.demo-label > span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--blue);
 }
 .mobile-menu-trigger {
   display: none;
@@ -128,6 +127,10 @@
 }
 @media (max-width: 1250px) {
   .toolbar-profile {
+    padding: 3px;
+    margin-inline: 2px;
+  }
+  .toolbar-profile-copy {
     display: none;
   }
 }

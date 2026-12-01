@@ -60,7 +60,12 @@ const router = createRouter({
         {
           path: 'usuarios',
           component: () => import('../pages/ManagementUsersPage.vue'),
-          meta: { title: 'Contas', requiresAdmin: true },
+          meta: { title: 'Equipe', requiresAdmin: true },
+        },
+        {
+          path: 'perfil',
+          component: () => import('../pages/ManagementProfilePage.vue'),
+          meta: { title: 'Meu perfil' },
         },
       ],
     },
@@ -75,10 +80,8 @@ router.beforeEach(async (to) => {
     // A rota pública permanece acessível quando não há sessão válida.
   }
   if (to.meta.requiresSession && !session.active) return '/gestao/login'
-  if (
-    to.meta.requiresAdmin &&
-    !(session.user?.roles || []).includes('admin')
-  )
+  const roles = session.user?.roles || []
+  if (to.meta.requiresAdmin && !roles.includes('coadmin') && !roles.includes('admin'))
     return '/gestao/painel'
   if (to.path === '/gestao/login' && session.active) return '/gestao/painel'
 })

@@ -2,6 +2,7 @@ enum MediaKind {
   box_cover
   box_owner_portrait
   product_image
+  user_avatar
 }
 
 enum MediaStatus {
@@ -29,6 +30,7 @@ model Media {
   boxCoverRevisions    BoxRevision[]          @relation("BoxCover")
   boxPortraitRevisions BoxRevision[]          @relation("BoxPortrait")
   productRevisions     ProductRevisionMedia[]
+  avatarUsers          User[]                 @relation("UserAvatar")
 
   @@index([status, createdAt])
   @@map("media")

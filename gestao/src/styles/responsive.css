@@ -33,16 +33,16 @@
     font-size: 0.9375rem;
     white-space: nowrap;
   }
-  .demo-label {
-    display: none;
-  }
-  .management-page {
+  .management-page,
+  .workspace-page {
     padding: 24px 24px calc(90px + env(safe-area-inset-bottom));
   }
 
   .management-mobile-nav {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(64px, 1fr);
+    overflow-x: auto;
     position: fixed;
     inset: auto 0 0;
     z-index: 1900;
@@ -79,7 +79,8 @@
     gap: 5px;
     min-height: 70px;
   }
-  .management-page {
+  .management-page,
+  .workspace-page {
     padding-inline: 20px;
   }
   .management-page-heading {
@@ -272,7 +273,8 @@
   }
 }
 @media (max-width: 360px) {
-  .management-page {
+  .management-page,
+  .workspace-page {
     padding-inline: 16px;
   }
   .management-toolbar {

@@ -9,6 +9,7 @@ enum UserStatus {
 enum RoleCode {
   editor
   moderator
+  coadmin
   admin
 }
 
@@ -24,6 +25,7 @@ model User {
   realName             String            @db.VarChar(130)
   email                String            @unique @db.VarChar(254)
   passwordHash         String?           @db.Text
+  avatarMediaId        BigInt?
   status               UserStatus        @default(pending_invitation)
   lastActivityAt       DateTime?         @db.Timestamptz(3)
   createdAt            DateTime          @default(now()) @db.Timestamptz(3)
@@ -43,6 +45,7 @@ model User {
   productRevisionsMade ProductRevision[] @relation("ProductRevisionCreator")
   mediaCreated         Media[]           @relation("MediaCreator")
   mediaDeleted         Media[]           @relation("MediaDeleter")
+  avatarMedia          Media?            @relation("UserAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
   auditEvents          AuditEvent[]      @relation("AuditActor")
   notifications        Notification[]    @relation("NotificationRecipient")
   notificationsCaused  Notification[]    @relation("NotificationActor")

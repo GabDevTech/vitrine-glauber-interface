@@ -61,17 +61,23 @@ Uploads aceitam JPG, PNG e WebP de até 8 MB, são decodificados, têm metadados
 removidos e são convertidos para WebP com lado máximo de 1600 px. Mídia pública é
 entregue apenas se estiver ligada a conteúdo publicado; mídia privada exige sessão e
 permissão. Mídias órfãs ficam 30 dias, salvo exclusão imediata confirmada por
-moderator/admin e sem vínculo restante.
+`moderator`, `coadmin` ou `admin` e sem vínculo restante.
 
 ## Contas, papéis e preferências
 
-users contém id, nome de usuário único, nome real, e-mail institucional único, hash
-Argon2id, estado, datas e atividade recente. Estados: pending_invitation, active,
-blocked, invitation_expired e removed.
+`users` contém id, nome de usuário único, nome real, e-mail institucional único, hash
+Argon2id, `avatarMediaId` opcional (referência `media` do tipo `user_avatar`), estado,
+datas e atividade recente. Estados: `pending_invitation`, `active`, `blocked`,
+`invitation_expired` e `removed`.
 
-roles e user_roles permitem acumular editor, moderator e admin. Preferências vivem
-em user_preferences (relação 1:1) e são independentes dos papéis: tema, alto
-contraste, tamanho de texto e redução de movimento.
+`roles` e `user_roles` modelam uma hierarquia de **4 cargos cumulativos** (`editor` < `moderator` < `coadmin` [rótulo **Co-admin**] < `admin`), em que cada conta possui **exatamente 1 papel** e cada cargo superior herda todas as permissões dos inferiores:
+
+- `editor`: cria, edita e envia revisões.
+- `moderator`: acumula `editor` e aprova, devolve, publica, inativa, reativa e exclui boxes/mídias elegíveis.
+- `coadmin` (**Co-admin**): acumula `moderator`, administra categorias e gerencia apenas contas de cargos inferiores (`editor` e `moderator`), sem poder nomear, rebaixar ou alterar outros `coadmin` nem o `admin`.
+- `admin`: **único no sistema** (criado exclusivamente pelo `admin:bootstrap`), sendo o único que pode nomear, rebaixar, bloquear, resetar senha ou remover contas `coadmin`.
+
+Preferências vivem em `user_preferences` (relação 1:1) e são independentes do papel: tema, alto contraste, tamanho de texto e redução de movimento.
 
 O nome de usuário preserva a capitalização escolhida no aceite do convite. A busca
 para login e a restrição de unicidade ignoram maiúsculas e minúsculas.
@@ -144,10 +150,10 @@ A primeira migration inclui índices de unicidade sem distinção entre maiúscu
 
 O catálogo estático em `src/data/catalog.js` será a fonte do seed inicial. O seed é idempotente em desenvolvimento: preserva relações, não cria duplicatas e nunca sobrescreve alterações de gestão. Ele recusa execução em produção. Os IDs do catálogo servem apenas para mapear as relações; o PostgreSQL gera os novos IDs `BIGINT`.
 
-Na conversão, o filtro virtual `todos` não vira categoria no banco. Os códigos atuais das categorias são preservados, inclusive `alimentacao`, cujo rótulo é “Sabores da terra”. Números apresentados como `Box 08` são interpretados como o inteiro `8`; preços em reais são convertidos exatamente para centavos. As imagens ilustrativas atuais de boxes tornam-se capas de box, nunca retratos de pessoas. O seed deve localizar os arquivos de imagem existentes, validar vínculos e conferir contagens antes de habilitar o catálogo pela API.
+Na conversão, o filtro virtual `todos` não vira categoria no banco. Os códigos atuais das categorias são preservados, inclusive `alimentacao`, cujo rótulo é “Alimentação”. Números apresentados como `Box 08` são interpretados como o inteiro `8`; preços em reais são convertidos exatamente para centavos. As imagens ilustrativas atuais de boxes tornam-se capas de box, nunca retratos de pessoas. O seed deve localizar os arquivos de imagem existentes, validar vínculos e conferir contagens antes de habilitar o catálogo pela API.
 
 Para manter a vitrine como está, o seed cria uma revisão publicada para cada um dos 5 boxes e 8 produtos do catálogo estático. Além disso, cria revisões de trabalho demonstrativas para Barro da Serra (`in_review`), Sabores do Sertão (`draft`), Vaso Horizonte (`in_review`) e Bolsa Caminhos (`ready`), conforme `gestao/src/data/editorialStatus.js`. Essas quatro revisões de trabalho começam com os mesmos dados das respectivas revisões publicadas; não representam edições reais nem recebem autoria humana fictícia. A API pública continua exibindo a revisão publicada, inclusive quando houver uma revisão de trabalho.
 
 O IndexedDB da gestão não é apagado nem migrado automaticamente. Uma importação futura será explícita, autenticada, validada, com prévia e confirmação; imagens em Data URL serão convertidas para o armazenamento de mídia.
 
-O script `api/prisma/seed.mjs` confere os quatro códigos reais de categoria, os cinco boxes, os oito produtos, as quatro revisões de trabalho e os arquivos de imagem antes de qualquer gravação. O filtro virtual `todos` fica fora do banco. Na execução autorizada, cada item novo recebeu ID `BIGINT` do PostgreSQL; as relações usam um mapa dos IDs originais para os novos IDs, sem depender da sequência gerada. As imagens ilustrativas foram convertidas para WebP sem metadados, com dimensão máxima de 1600 px, e armazenadas por chave aleatória em `api/storage/uploads/`; a capa de box não foi tratada como retrato. O seed criou também os três códigos de papel, sem contas, senhas ou autoria humana fictícia. Uma nova execução localiza itens já publicados por suas reservas de slug e preserva seus dados; se algum código ou slug esperado não estiver mais presente em um catálogo que já contém dados, ela falha sem recriar registros. O seed não é disparado por migration. A conferência encontrou 5 revisões publicadas de box, 8 de produto, 4 revisões de trabalho, 13 mídias e nenhum usuário.
+O script `api/prisma/seed.mjs` confere os quatro códigos reais de categoria, os cinco boxes, os oito produtos, as quatro revisões de trabalho e os arquivos de imagem antes de qualquer gravação. O filtro virtual `todos` fica fora do banco. Na execução autorizada, cada item novo recebeu ID `BIGINT` do PostgreSQL; as relações usam um mapa dos IDs originais para os novos IDs, sem depender da sequência gerada. As imagens ilustrativas foram convertidas para WebP sem metadados, com dimensão máxima de 1600 px, e armazenadas por chave aleatória em `api/storage/uploads/`; a capa de box não foi tratada como retrato. O seed garante também os quatro códigos de papel (`editor`, `moderator`, `coadmin` e `admin`), sem contas, senhas ou autoria humana fictícia. Uma nova execução localiza itens já publicados por suas reservas de slug e preserva seus dados; se algum código ou slug esperado não estiver mais presente em um catálogo que já contém dados, ela falha sem recriar registros. O seed não é disparado por migration. A conferência encontrou 5 revisões publicadas de box, 8 de produto, 4 revisões de trabalho, 13 mídias e nenhum usuário.

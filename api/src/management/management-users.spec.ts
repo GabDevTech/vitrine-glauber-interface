@@ -1,6 +1,11 @@
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { describe, expect, it } from '@jest/globals';
+import type { PrismaService } from '../database/prisma.service.js';
 import type { FieldErrors } from './editorial-validation.js';
 import {
+  ManagementUsersService,
+  assertCanManageTargetUser,
+  assertRoleAssignmentAllowed,
   buildInvitationUrl,
   buildPasswordResetUrl,
   computeUserPresence,
@@ -32,14 +37,20 @@ describe('management-users pure helpers', () => {
   });
 
   describe('parseRolesList', () => {
-    it('aceita papéis cumulativos válidos e ordena de forma estável', () => {
+    it('aceita exatamente um papel válido (incluindo coadmin) e deduplica repetições do mesmo papel', () => {
+      const singleErrors: FieldErrors = {};
+      expect(parseRolesList(['coadmin'], singleErrors)).toEqual(['coadmin']);
+      expect(singleErrors).toEqual({});
+
+      const dupErrors: FieldErrors = {};
+      expect(parseRolesList(['editor', 'editor'], dupErrors)).toEqual(['editor']);
+      expect(dupErrors).toEqual({});
+    });
+
+    it('rejeita múltiplos papéis distintos na mesma conta', () => {
       const errors: FieldErrors = {};
-      expect(parseRolesList(['admin', 'editor', 'moderator', 'editor'], errors)).toEqual([
-        'editor',
-        'moderator',
-        'admin',
-      ]);
-      expect(errors).toEqual({});
+      expect(parseRolesList(['admin', 'editor'], errors)).toEqual([]);
+      expect(errors.roles).toBeDefined();
     });
 
     it('rejeita lista vazia ou papel desconhecido', () => {
@@ -50,6 +61,96 @@ describe('management-users pure helpers', () => {
       const invalidErrors: FieldErrors = {};
       expect(parseRolesList(['superadmin'], invalidErrors)).toEqual([]);
       expect(invalidErrors.roles).toBeDefined();
+    });
+  });
+
+  describe('hierarquia de papéis (editor < moderator < coadmin < admin único)', () => {
+    it('proíbe atribuir papel admin para qualquer ator (ADMIN_ROLE_RESTRICTED)', () => {
+      for (const actorRoles of [['admin'], ['coadmin']]) {
+        try {
+          assertRoleAssignmentAllowed(actorRoles, ['admin']);
+          expect(true).toBe(false);
+        } catch (err) {
+          expect(err).toBeInstanceOf(ForbiddenException);
+          expect((err as ForbiddenException).getResponse()).toMatchObject({
+            code: 'ADMIN_ROLE_RESTRICTED',
+          });
+        }
+      }
+    });
+
+    it('permite admin nomear coadmin, moderator e editor; bloqueia coadmin nomear coadmin', () => {
+      expect(() => assertRoleAssignmentAllowed(['admin'], ['coadmin'])).not.toThrow();
+      expect(() => assertRoleAssignmentAllowed(['admin'], ['moderator'])).not.toThrow();
+      expect(() => assertRoleAssignmentAllowed(['admin'], ['editor'])).not.toThrow();
+
+      expect(() => assertRoleAssignmentAllowed(['coadmin'], ['editor'])).not.toThrow();
+      expect(() =>
+        assertRoleAssignmentAllowed(['coadmin'], ['moderator']),
+      ).not.toThrow();
+
+      try {
+        assertRoleAssignmentAllowed(['coadmin'], ['coadmin']);
+        expect(true).toBe(false);
+      } catch (err) {
+        expect(err).toBeInstanceOf(ForbiddenException);
+        expect((err as ForbiddenException).getResponse()).toMatchObject({
+          code: 'INSUFFICIENT_ROLE_HIERARCHY',
+        });
+      }
+    });
+
+    it('impede coadmin de gerenciar contas coadmin ou admin, permitindo editor e moderator', () => {
+      expect(() => assertCanManageTargetUser(['coadmin'], ['editor'])).not.toThrow();
+      expect(() => assertCanManageTargetUser(['coadmin'], ['moderator'])).not.toThrow();
+      expect(() => assertCanManageTargetUser(['admin'], ['coadmin'])).not.toThrow();
+
+      for (const targetRoles of [['coadmin'], ['admin']]) {
+        try {
+          assertCanManageTargetUser(['coadmin'], targetRoles);
+          expect(true).toBe(false);
+        } catch (err) {
+          expect(err).toBeInstanceOf(ForbiddenException);
+          expect((err as ForbiddenException).getResponse()).toMatchObject({
+            code: 'INSUFFICIENT_ROLE_HIERARCHY',
+          });
+        }
+      }
+    });
+  });
+
+  describe('ManagementUsersService.create & updateRoles', () => {
+    it('impede alteração ou remoção do papel da própria conta com CANNOT_MODIFY_SELF', async () => {
+      const service = new ManagementUsersService({} as PrismaService);
+
+      await expect(
+        service.updateRoles(1n, ['admin'], '1', { roles: ['coadmin'] }),
+      ).rejects.toThrow(ConflictException);
+
+      try {
+        await service.updateRoles(1n, ['admin'], '1', { roles: ['editor'] });
+      } catch (err) {
+        expect(err).toBeInstanceOf(ConflictException);
+        expect((err as ConflictException).getResponse()).toMatchObject({
+          code: 'CANNOT_MODIFY_SELF',
+        });
+      }
+    });
+
+    it('impede criar conta admin ou coadmin promover para coadmin via serviço', async () => {
+      const service = new ManagementUsersService({} as PrismaService);
+
+      await expect(
+        service.create(1n, ['admin'], {
+          realName: 'Novo Admin',
+          email: 'novo@vitrine.org.br',
+          roles: ['admin'],
+        }),
+      ).rejects.toThrow(ForbiddenException);
+
+      await expect(
+        service.updateRoles(2n, ['coadmin'], '3', { roles: ['coadmin'] }),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 

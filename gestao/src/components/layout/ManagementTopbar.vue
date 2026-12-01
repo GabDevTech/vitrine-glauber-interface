@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ManagementBrand from './ManagementBrand.vue'
 import { useManagementTheme } from '../../stores/theme'
@@ -10,6 +10,22 @@ const theme = useManagementTheme()
 const session = useManagementSession()
 const router = useRouter()
 const search = ref('')
+const roleLabels = {
+  admin: 'Admin',
+  coadmin: 'Co-admin',
+  moderator: 'Moderador',
+  editor: 'Editor',
+}
+const initials = computed(() => {
+  const source = (session.user?.realName || session.user?.username || 'VG').trim()
+  const parts = source.split(/\s+/).filter(Boolean)
+  if (parts.length >= 2)
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+  return source.slice(0, 2).toUpperCase() || 'VG'
+})
+const rolesDisplay = computed(() =>
+  (session.user?.roles || []).map((role) => roleLabels[role] || role).join(', '),
+)
 function findProducts() {
   router.push({
     path: '/gestao/produtos',
@@ -53,14 +69,22 @@ function findProducts() {
           /></template>
         </q-input>
       </form>
-      <span class="demo-label"><span aria-hidden="true"></span>Conta autenticada</span>
       <q-space />
-      <span class="toolbar-profile"
-        ><span class="profile-avatar" aria-hidden="true">VG</span
-        ><span
-          >{{ session.user?.username
-          }}<small>{{ session.user?.roles?.join(', ') }}</small></span
-        ></span
+      <router-link
+        to="/gestao/perfil"
+        class="toolbar-profile"
+        aria-label="Abrir meu perfil de conta"
+        ><span class="profile-avatar" aria-hidden="true"
+          ><img
+            v-if="session.user?.avatarUrl"
+            :src="session.user.avatarUrl"
+            alt=""
+            width="38"
+            height="38"
+          /><template v-else>{{ initials }}</template></span
+        ><span class="toolbar-profile-copy"
+          >{{ session.user?.username }}<small>{{ rolesDisplay }}</small></span
+        ></router-link
       >
       <q-btn
         flat

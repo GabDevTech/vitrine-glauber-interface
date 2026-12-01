@@ -26,11 +26,17 @@ export const navigation = [
     adminOnly: true,
   },
   {
-    label: 'Contas',
-    shortLabel: 'Contas',
+    label: 'Equipe',
+    shortLabel: 'Equipe',
     icon: 'group',
     to: '/gestao/usuarios',
     adminOnly: true,
+  },
+  {
+    label: 'Conta',
+    shortLabel: 'Conta',
+    icon: 'account_circle',
+    to: '/gestao/perfil',
   },
 ]
 export const publicSiteUrl =

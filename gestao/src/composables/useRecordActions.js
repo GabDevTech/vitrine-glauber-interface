@@ -23,7 +23,9 @@ export function useRecordActions(initialKind = 'box') {
 
   const canModerate = computed(() => {
     const roles = session.user?.roles || []
-    return roles.includes('moderator') || roles.includes('admin')
+    return (
+      roles.includes('moderator') || roles.includes('coadmin') || roles.includes('admin')
+    )
   })
 
   function create(kind = initialKind) {

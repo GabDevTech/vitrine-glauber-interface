@@ -15,7 +15,7 @@ export const categories = [
   },
   {
     id: 'alimentacao',
-    label: 'Sabores da terra',
+    label: 'Alimentação',
     icon: 'restaurant',
     tone: 'yellow',
     description: 'Uma pausa com gosto de casa',
@@ -61,7 +61,7 @@ export const boxes = [
     owner: 'Lúcia Meira',
     number: 'Box 08',
     category: 'alimentacao',
-    categoryLabel: 'Sabores da terra',
+    categoryLabel: 'Alimentação',
     description:
       'Geleias, doces e conservas preparados com frutas e receitas do interior baiano.',
     story:
@@ -111,7 +111,7 @@ export const boxes = [
     owner: 'Iuri Alves',
     number: 'Box 11',
     category: 'alimentacao',
-    categoryLabel: 'Sabores da terra',
+    categoryLabel: 'Alimentação',
     description: 'Cafés especiais da região, moídos na hora e preparados com cuidado.',
     story:
       'O projeto aproxima visitantes de produtores do Planalto da Conquista por meio de cafés de origem e conversas sobre cada safra.',

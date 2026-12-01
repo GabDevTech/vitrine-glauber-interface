@@ -2,6 +2,17 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { useManagementCatalog } from './catalog'
 import * as authService from '../services/authService'
+
+export const SESSION_SYNC_KEY = 'vg_session_sync'
+
+export function notifySessionChange() {
+  try {
+    localStorage.setItem(SESSION_SYNC_KEY, String(Date.now()))
+  } catch {
+    // localStorage pode estar indisponível (modo privado ou bloqueado).
+  }
+}
+
 export const useManagementSession = defineStore('managementSession', () => {
   const user = ref(null)
   const initialized = ref(false)
@@ -36,10 +47,23 @@ export const useManagementSession = defineStore('managementSession', () => {
     try {
       user.value = await authService.login(credentials)
       initialized.value = true
+      notifySessionChange()
       return user.value
     } finally {
       loading.value = false
     }
+  }
+
+  function clearLocalSession() {
+    user.value = null
+    initialized.value = true
+    useManagementCatalog().clear()
+    notifySessionChange()
+  }
+
+  function updateUser(patch) {
+    if (!user.value || !patch) return
+    user.value = { ...user.value, ...patch }
   }
 
   async function leave() {
@@ -49,9 +73,7 @@ export const useManagementSession = defineStore('managementSession', () => {
     } catch (error) {
       failure = error
     }
-    user.value = null
-    initialized.value = true
-    useManagementCatalog().clear()
+    clearLocalSession()
     if (failure) throw failure
   }
 
@@ -63,5 +85,7 @@ export const useManagementSession = defineStore('managementSession', () => {
     initialize,
     login,
     leave,
+    clearLocalSession,
+    updateUser,
   }
 })

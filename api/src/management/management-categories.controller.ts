@@ -23,19 +23,19 @@ export class ManagementCategoriesController {
   constructor(private readonly categories: ManagementCategoriesService) {}
 
   @Get()
-  @Roles('editor', 'moderator', 'admin')
+  @Roles('editor', 'moderator', 'coadmin', 'admin')
   list() {
     return this.categories.list();
   }
 
   @Post()
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   create(@Req() request: ManagementRequest, @Body() body: JsonBody = {}) {
     return this.categories.create(BigInt(request.managementUser!.id), body);
   }
 
   @Patch(':id')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   update(
     @Req() request: ManagementRequest,
     @Param('id') id: string,
@@ -45,19 +45,19 @@ export class ManagementCategoriesController {
   }
 
   @Post(':id/deactivate')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   deactivate(@Req() request: ManagementRequest, @Param('id') id: string) {
     return this.categories.deactivate(BigInt(request.managementUser!.id), id);
   }
 
   @Post(':id/activate')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   activate(@Req() request: ManagementRequest, @Param('id') id: string) {
     return this.categories.activate(BigInt(request.managementUser!.id), id);
   }
 
   @Delete(':id')
-  @Roles('admin')
+  @Roles('coadmin', 'admin')
   remove(@Req() request: ManagementRequest, @Param('id') id: string) {
     return this.categories.remove(BigInt(request.managementUser!.id), id);
   }

@@ -18,6 +18,7 @@ const ALLOWED_KINDS = new Set<MediaKind>([
   'box_cover',
   'box_owner_portrait',
   'product_image',
+  'user_avatar',
 ]);
 const ALLOWED_FORMATS = new Set(['jpeg', 'png', 'webp']);
 const STORAGE_KEY_PATTERN = /^[a-zA-Z0-9_-]{16,128}\.webp$/;
@@ -37,7 +38,9 @@ export function validateMediaKind(raw: unknown): MediaKind {
     code: 'VALIDATION_ERROR',
     message: 'Confira os dados informados.',
     details: {
-      kind: ['Informe box_cover, box_owner_portrait ou product_image.'],
+      kind: [
+        'Informe box_cover, box_owner_portrait, product_image ou user_avatar.',
+      ],
     },
   });
 }
@@ -224,6 +227,7 @@ export class ManagementMediaService {
               boxCoverRevisions: true,
               boxPortraitRevisions: true,
               productRevisions: true,
+              avatarUsers: true,
             },
           },
         },
@@ -237,7 +241,8 @@ export class ManagementMediaService {
       const totalLinks =
         media._count.boxCoverRevisions +
         media._count.boxPortraitRevisions +
-        media._count.productRevisions;
+        media._count.productRevisions +
+        media._count.avatarUsers;
       if (totalLinks > 0) {
         throw new ConflictException({
           code: 'MEDIA_IN_USE',

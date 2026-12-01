@@ -42,7 +42,9 @@ const title = computed(
 )
 const canModerate = computed(() => {
   const roles = session.user?.roles || []
-  return roles.includes('moderator') || roles.includes('admin')
+  return (
+    roles.includes('moderator') || roles.includes('coadmin') || roles.includes('admin')
+  )
 })
 const canApprove = computed(
   () => canModerate.value && props.record?.status === 'em-revisao',

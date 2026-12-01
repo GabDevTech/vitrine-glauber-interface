@@ -1,6 +1,6 @@
 # Contrato da API
 
-Status: a rota de saúde, as rotas públicas de consulta ao catálogo, a autenticação da gestão, as rotas editoriais de boxes, produtos, categorias e mídias (`/api/v1/management/boxes`, `/products`, `/categories`, `/media`) e a administração de contas, convites, papéis, presença e auditoria (`/api/v1/management/users`, `/audit-events`) estão implementados e integrados ao painel de gestão. Conta própria (`/management/me/*`) e notificações seguem pendentes.
+Status: a rota de saúde, as rotas públicas de consulta ao catálogo, a autenticação da gestão, as rotas editoriais de boxes, produtos, categorias e mídias (`/api/v1/management/boxes`, `/products`, `/categories`, `/media`), o perfil próprio com troca de senha e foto de perfil (`/api/v1/management/me`, `/me/change-password`, `/me/avatar`) e a administração de contas, convites, papéis, presença e auditoria (`/api/v1/management/users`, `/audit-events`) estão implementados e integrados ao painel de gestão. Preferências no servidor (`/management/me/preferences`) e notificações seguem pendentes.
 
 ## Objetivo e convenções
 
@@ -90,7 +90,12 @@ Login, logout e aceite exigem `X-CSRF-Token`, cookie CSRF correspondente e a ori
 
 ## Gestão editorial
 
-Todas as rotas de gestão exigem sessão e permissão; `POST`, `PATCH` e `DELETE` também exigem CSRF. `editor` cria, edita e envia revisões. `moderator` pode consultar todos os registros editoriais, criar e alterar conteúdo, aprovar, devolver com comentário, publicar, inativar, reativar e excluir definitivamente boxes elegíveis, inclusive revisões próprias. `admin` acumula essas permissões e administra contas, papéis e categorias. Uma pessoa pode acumular papéis; alterações de papel preservam suas preferências.
+Todas as rotas de gestão exigem sessão e permissão; `POST`, `PATCH` e `DELETE` também exigem CSRF. Cada conta possui **exatamente 1 papel** dentro de uma hierarquia de **4 cargos cumulativos** (`editor` < `moderator` < `coadmin` [rótulo **Co-admin**] < `admin` [**único no sistema**, criado exclusivamente via `admin:bootstrap`]):
+
+- `editor` cria, edita e envia revisões.
+- `moderator` herda tudo de `editor` e pode consultar todos os registros editoriais, aprovar, devolver com comentário, publicar, inativar, reativar e excluir definitivamente boxes elegíveis, inclusive revisões próprias.
+- `coadmin` (**Co-admin**) herda tudo de `moderator`, administra categorias e gerencia apenas contas de cargos inferiores (`editor` e `moderator`), sem poder nomear, rebaixar ou alterar outros `coadmin` nem o `admin`.
+- `admin` (**único no sistema**) acumula todas as permissões e é o único que pode nomear, rebaixar, bloquear, desbloquear, resetar senha ou remover contas `coadmin`. Alterações de papel preservam as preferências da conta.
 
 ```
 GET    /api/v1/management/boxes
@@ -106,9 +111,9 @@ POST   /api/v1/management/boxes/:id/reactivate
 DELETE /api/v1/management/boxes/:id
 ```
 
-As rotas de consulta, criação, edição de revisão, envio à revisão, aprovação, devolução, publicação, inativação e reativação também existem sob `/api/v1/management/products`. Consulta, criação, edição e envio à revisão são permitidos a `editor`, `moderator` e `admin`; aprovação, devolução, publicação, inativação e reativação exigem `moderator` ou `admin`. A edição envia a `version` pertinente; conflitos retornam `409`. Devolução exige comentário de 5 a 1000 caracteres. O conteúdo publicado segue visível enquanto sua revisão de trabalho é editada; `reactivate` não republica sozinho.
+As rotas de consulta, criação, edição de revisão, envio à revisão, aprovação, devolução, publicação, inativação e reativação também existem sob `/api/v1/management/products`. Consulta, criação, edição e envio à revisão são permitidos a `editor`, `moderator`, `coadmin` e `admin`; aprovação, devolução, publicação, inativação e reativação exigem `moderator`, `coadmin` ou `admin`. A edição envia a `version` pertinente; conflitos retornam `409`. Devolução exige comentário de 5 a 1000 caracteres. O conteúdo publicado segue visível enquanto sua revisão de trabalho é editada; `reactivate` não republica sozinho.
 
-`DELETE /api/v1/management/boxes/:id` exige papel `moderator` ou `admin` e token CSRF. Um box só pode ser excluído definitivamente quando estiver `inactive` ou `unpublished`; se `status === "published"`, a API bloqueia com `409` (`code: "BOX_MUST_BE_INACTIVE"`). Quando permitido, a exclusão ocorre em transação única e remove em cascata todos os produtos que possuam alguma revisão vinculada ao box (suas mídias de revisão, revisões, reservas de slug e registros de produto), além das categorias de revisão, revisões, reservas de slug e registro do próprio box, registrando o evento de auditoria `box.deleted` e respondendo `{ "data": { "deleted": true, "id": "...", "deletedProductIds": ["..."] } }`.
+`DELETE /api/v1/management/boxes/:id` exige papel `moderator`, `coadmin` ou `admin` e token CSRF. Um box só pode ser excluído definitivamente quando estiver `inactive` ou `unpublished`; se `status === "published"`, a API bloqueia com `409` (`code: "BOX_MUST_BE_INACTIVE"`). Quando permitido, a exclusão ocorre em transação única e remove em cascata todos os produtos que possuam alguma revisão vinculada ao box (suas mídias de revisão, revisões, reservas de slug e registros de produto), além das categorias de revisão, revisões, reservas de slug e registro do próprio box, registrando o evento de auditoria `box.deleted` e respondendo `{ "data": { "deleted": true, "id": "...", "deletedProductIds": ["..."] } }`.
 
 ## Categorias, mídias e conta própria
 
@@ -125,14 +130,19 @@ GET    /api/v1/management/media/:id
 POST   /api/v1/management/media/:id/unlink
 DELETE /api/v1/management/media/:id
 
-GET   /api/v1/management/me/preferences
-PATCH /api/v1/management/me/preferences
-POST  /api/v1/management/me/change-password
-GET   /api/v1/management/notifications
-POST  /api/v1/management/notifications/:id/read
+GET    /api/v1/management/me
+POST   /api/v1/management/me/change-password
+POST   /api/v1/management/me/avatar
+DELETE /api/v1/management/me/avatar
+GET    /api/v1/management/me/preferences
+PATCH  /api/v1/management/me/preferences
+GET    /api/v1/management/notifications
+POST   /api/v1/management/notifications/:id/read
 ```
 
-Somente `admin` administra categorias. Desativar exige retirar ou substituir seus vínculos editoriais atuais; excluir exige ausência de vínculos preservados. `editor`, `moderator` e `admin` podem enviar e consultar mídia de conteúdo editorial autorizado. `editor` pode desvincular mídia de uma revisão de trabalho; `moderator` e `admin` também podem excluir mídia definitivamente, sem vínculos restantes, com confirmação e auditoria. Upload aceita JPG, PNG e WebP de até 8 MB, valida o arquivo, remove metadados e gera WebP de até 1600 px. A revisão de box exige capa para publicação e pode ter retrato opcional; a revisão de produto exige de uma a cinco imagens.
+`GET /api/v1/management/me`, `POST /api/v1/management/me/change-password`, `POST /api/v1/management/me/avatar` e `DELETE /api/v1/management/me/avatar` são acessíveis aos 4 cargos autenticados (`editor`, `moderator`, `coadmin` e `admin`), com exigência de CSRF nas mutações. `GET /management/me` retorna os dados da própria conta sem nunca expor senha ou hash. `POST /management/me/change-password` valida a senha atual (Argon2id), exige nova senha entre 8 e 130 caracteres diferente da atual, revoga todas as sessões ativas (incluindo a atual), limpa o cookie de sessão e registra auditoria (`user.password_changed`). `POST /management/me/avatar` aceita JPG, PNG ou WebP de até 8 MB, remove metadados e converte para WebP (`512×512`, tipo `user_avatar`), removendo o arquivo anterior ao substituir ou excluir; a URL do avatar (`/api/v1/management/media/:id`) também é exposta em `GET /api/v1/auth/me` e `GET /api/v1/management/users`.
+
+`GET /api/v1/management/categories` é permitido aos 4 cargos; as mutações de categorias (`POST`, `PATCH`, `deactivate`, `activate` e `DELETE`) exigem `coadmin` ou `admin`. Desativar exige retirar ou substituir seus vínculos editoriais atuais; excluir exige ausência de vínculos preservados. `editor`, `moderator`, `coadmin` e `admin` podem enviar e consultar mídia de conteúdo editorial autorizado. `editor` pode desvincular mídia de uma revisão de trabalho; `moderator`, `coadmin` e `admin` também podem excluir mídia definitivamente, sem vínculos restantes, com confirmação e auditoria. Upload aceita JPG, PNG e WebP de até 8 MB, valida o arquivo, remove metadados e gera WebP de até 1600 px. A revisão de box exige capa para publicação e pode ter retrato opcional; a revisão de produto exige de uma a cinco imagens.
 
 ## Administração e observabilidade
 
@@ -151,4 +161,11 @@ GET    /api/v1/management/audit-events
 GET    /api/v1/management/users/:id/presence
 ```
 
-Todas essas rotas são exclusivas de `admin`. Administradores não visualizam senhas nem alteram a identidade de contas ativas. `PATCH .../roles` altera somente permissões e mantém preferências. A API registra `requestId`, rota, status e duração sem segredos. Limites iniciais: login e convite, 5 tentativas em 15 minutos; gestão, 120 requisições/minuto; catálogo, 300/minuto. Swagger/OpenAPI existirá apenas em desenvolvimento, em `/api/docs`.
+Essas rotas são restritas a `coadmin` e `admin`, respeitando a hierarquia de cargos:
+
+- Nenhuma conta pode alterar o próprio papel, bloquear ou remover a si mesma (`409 CANNOT_MODIFY_SELF`).
+- O papel `admin` é único (criado apenas via `admin:bootstrap`) e não pode ser atribuído por nenhuma rota da API (`403 ADMIN_ROLE_RESTRICTED`).
+- `coadmin` só pode convidar, alterar papel, bloquear, desbloquear, reenviar/cancelar convite, resetar senha ou remover contas `editor` e `moderator`; tentativas de atribuir `coadmin` ou de alterar contas `coadmin`/`admin` retornam `403 INSUFFICIENT_ROLE_HIERARCHY`.
+- Apenas o `admin` único pode nomear, rebaixar, bloquear, desbloquear, resetar senha ou remover contas `coadmin`.
+
+Administradores não visualizam senhas nem alteram a identidade de contas ativas. `PATCH .../roles` aceita exatamente 1 papel válido (`editor`, `moderator` ou `coadmin`), altera somente permissões e mantém preferências. A API registra `requestId`, rota, status e duração sem segredos. Limites iniciais: login e convite, 5 tentativas em 15 minutos; gestão, 120 requisições/minuto; catálogo, 300/minuto. Swagger/OpenAPI existirá apenas em desenvolvimento, em `/api/docs`.

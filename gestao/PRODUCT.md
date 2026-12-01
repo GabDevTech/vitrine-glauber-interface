@@ -6,18 +6,19 @@ Demonstrar uma rotina editorial simples para organizar os boxes e os produtos da
 
 ## Fluxos existentes
 
-| Área                 | O que permite fazer                                                 |
-| -------------------- | ------------------------------------------------------------------- |
-| Acesso               | Aceitar convite, definir nome de usuário e senha e entrar com a API |
-| Visão geral          | Consultar quantidades derivadas dos cadastros e uma fila editorial  |
-| Boxes                | Buscar, filtrar, criar e editar os campos básicos de um box         |
-| Produtos             | Buscar, filtrar, criar e editar um produto vinculado a um box       |
-| Revisões             | Trabalhar com cadastros ainda não publicados                        |
-| Categorias           | Criar, editar, ativar, desativar e excluir categorias (`admin`)     |
-| Contas               | Convidar, gerenciar papéis, bloquear, resetar senha e remover (`admin`) |
-| Preferências e saída | Alternar o tema e encerrar a sessão autenticada                     |
+| Área                 | O que permite fazer                                                                                                                                                                                |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Acesso               | Aceitar convite, definir nome de usuário e senha e entrar com a API                                                                                                                                |
+| Visão geral          | Consultar quantidades derivadas dos cadastros e uma fila editorial                                                                                                                                 |
+| Boxes                | Buscar, filtrar, criar e editar os campos básicos de um box                                                                                                                                        |
+| Produtos             | Buscar, filtrar, criar e editar um produto vinculado a um box                                                                                                                                      |
+| Revisões             | Trabalhar com cadastros ainda não publicados                                                                                                                                                       |
+| Categorias           | Criar, editar, ativar, desativar e excluir categorias (`coadmin` e `admin`)                                                                                                                        |
+| Contas               | Convidar, gerenciar papel único, bloquear, resetar senha, ver foto de perfil e remover respeitando a hierarquia (`coadmin` gerencia `editor`/`moderator`; `admin` único gerencia também `coadmin`) |
+| Meu perfil           | Consultar dados da própria conta (sem expor senha), enviar ou remover foto de perfil e trocar a senha                                                                                              |
+| Preferências e saída | Alternar o tema e encerrar a sessão autenticada                                                                                                                                                    |
 
-Os estados editoriais são `rascunho`, `em-revisao`, `pronto`, `publicado` e `inativado`. Os rótulos visíveis são definidos em `gestao/src/config/statuses.js`. A ação de publicar atualiza a vitrine pública e a ação de inativar retira o item do ar sem apagar o histórico.
+Cada conta possui um único papel dentro da hierarquia de 4 cargos cumulativos (`editor` < `moderator` < `coadmin` [Co-admin] < `admin` [único no sistema, criado via `admin:bootstrap`]). Os estados editoriais são `rascunho`, `em-revisao`, `pronto`, `publicado` e `inativado`. Os rótulos visíveis são definidos em `gestao/src/config/statuses.js`. A ação de publicar atualiza a vitrine pública e a ação de inativar retira o item do ar sem apagar o histórico.
 
 ## Dados e limites
 

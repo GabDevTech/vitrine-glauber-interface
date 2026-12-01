@@ -24,25 +24,25 @@ export class ManagementBoxesController {
   constructor(private readonly boxes: ManagementBoxesService) {}
 
   @Get()
-  @Roles('editor', 'moderator', 'admin')
+  @Roles('editor', 'moderator', 'coadmin', 'admin')
   list(@Query() query: Record<string, unknown>) {
     return this.boxes.list(query);
   }
 
   @Post()
-  @Roles('editor', 'moderator', 'admin')
+  @Roles('editor', 'moderator', 'coadmin', 'admin')
   create(@Req() request: ManagementRequest, @Body() body: JsonBody = {}) {
     return this.boxes.create(BigInt(request.managementUser!.id), body);
   }
 
   @Get(':id')
-  @Roles('editor', 'moderator', 'admin')
+  @Roles('editor', 'moderator', 'coadmin', 'admin')
   getById(@Param('id') id: string) {
     return this.boxes.getById(id);
   }
 
   @Patch(':id/revision')
-  @Roles('editor', 'moderator', 'admin')
+  @Roles('editor', 'moderator', 'coadmin', 'admin')
   updateRevision(
     @Req() request: ManagementRequest,
     @Param('id') id: string,
@@ -56,19 +56,19 @@ export class ManagementBoxesController {
   }
 
   @Post(':id/submit-review')
-  @Roles('editor', 'moderator', 'admin')
+  @Roles('editor', 'moderator', 'coadmin', 'admin')
   submitReview(@Req() request: ManagementRequest, @Param('id') id: string) {
     return this.boxes.submitReview(BigInt(request.managementUser!.id), id);
   }
 
   @Post(':id/approve')
-  @Roles('moderator', 'admin')
+  @Roles('moderator', 'coadmin', 'admin')
   approve(@Req() request: ManagementRequest, @Param('id') id: string) {
     return this.boxes.approve(BigInt(request.managementUser!.id), id);
   }
 
   @Post(':id/return')
-  @Roles('moderator', 'admin')
+  @Roles('moderator', 'coadmin', 'admin')
   returnRevision(
     @Req() request: ManagementRequest,
     @Param('id') id: string,
@@ -82,25 +82,25 @@ export class ManagementBoxesController {
   }
 
   @Post(':id/publish')
-  @Roles('moderator', 'admin')
+  @Roles('moderator', 'coadmin', 'admin')
   publish(@Req() request: ManagementRequest, @Param('id') id: string) {
     return this.boxes.publish(BigInt(request.managementUser!.id), id);
   }
 
   @Post(':id/deactivate')
-  @Roles('moderator', 'admin')
+  @Roles('moderator', 'coadmin', 'admin')
   deactivate(@Req() request: ManagementRequest, @Param('id') id: string) {
     return this.boxes.deactivate(BigInt(request.managementUser!.id), id);
   }
 
   @Post(':id/reactivate')
-  @Roles('moderator', 'admin')
+  @Roles('moderator', 'coadmin', 'admin')
   reactivate(@Req() request: ManagementRequest, @Param('id') id: string) {
     return this.boxes.reactivate(BigInt(request.managementUser!.id), id);
   }
 
   @Delete(':id')
-  @Roles('moderator', 'admin')
+  @Roles('moderator', 'coadmin', 'admin')
   remove(@Req() request: ManagementRequest, @Param('id') id: string) {
     return this.boxes.remove(BigInt(request.managementUser!.id), id);
   }

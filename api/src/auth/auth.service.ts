@@ -8,6 +8,7 @@ import {
 import argon2 from 'argon2';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { PresenceEventsService } from './presence-events.service.js';
 import {
   BOOTSTRAP_INVITATION_LOCK_MS,
   INVITATION_MAX_NAME_ATTEMPTS,
@@ -33,6 +34,7 @@ export type PublicAccount = {
   realName: string;
   email: string;
   roles: string[];
+  avatarUrl: string | null;
 };
 
 function publicAccount(user: AccountRecord): PublicAccount {
@@ -42,6 +44,9 @@ function publicAccount(user: AccountRecord): PublicAccount {
     realName: user.realName,
     email: user.email,
     roles: user.roles.map(({ role }) => role.code),
+    avatarUrl: user.avatarMediaId
+      ? `/api/v1/management/media/${user.avatarMediaId.toString()}`
+      : null,
   };
 }
 
@@ -57,7 +62,10 @@ export class AuthService {
   private readonly rateWindows = new Map<string, RateWindow>();
   private dummyPasswordHash: Promise<string> | undefined;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly presenceEvents: PresenceEventsService,
+  ) {}
 
   private checkLoginRateLimit(clientKey: string): void {
     const now = Date.now();
@@ -187,6 +195,7 @@ export class AuthService {
         data: { lastActivityAt: now },
       });
     });
+    this.presenceEvents.emit('login');
     return { sessionToken, account: publicAccount(user) };
   }
 
@@ -234,6 +243,7 @@ export class AuthService {
       where: { tokenHash: tokenHash(sessionToken), revokedAt: null },
       data: { revokedAt: new Date(), revocationReason: 'logout' },
     });
+    this.presenceEvents.emit('logout');
   }
 
   async acceptInvitation(
@@ -437,6 +447,7 @@ export class AuthService {
         message: 'Convite inválido ou indisponível.',
       });
     }
+    this.presenceEvents.emit('invitation_accepted');
   }
 
   async completePasswordReset(
@@ -605,5 +616,6 @@ export class AuthService {
           'Este link de redefinição não existe, já foi usado ou foi revogado.',
       });
     }
+    this.presenceEvents.emit('password_reset');
   }
 }

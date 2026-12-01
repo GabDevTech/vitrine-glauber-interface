@@ -96,7 +96,11 @@ export class AuthController {
   }
 
   @Post('invitations/accept')
-  async acceptInvitation(@Req() request: Request, @Body() body: JsonBody = {}) {
+  async acceptInvitation(
+    @Req() request: Request,
+    @Body() body: JsonBody = {},
+    @Res({ passthrough: true }) response: Response,
+  ) {
     assertTrustedMutation(request);
     await this.auth.acceptInvitation(
       requiredString(body, 'token'),
@@ -104,6 +108,12 @@ export class AuthController {
       requiredString(body, 'username'),
       requiredString(body, 'password'),
     );
+    const existingSession = readCookie(request, SESSION_COOKIE);
+    if (existingSession) {
+      await this.auth.logout(existingSession);
+    }
+    response.clearCookie(SESSION_COOKIE, this.cookieOptions());
+    this.setCsrfCookie(response);
     return { data: { accepted: true } };
   }
 
@@ -111,6 +121,7 @@ export class AuthController {
   async completePasswordReset(
     @Req() request: Request,
     @Body() body: JsonBody = {},
+    @Res({ passthrough: true }) response: Response,
   ) {
     assertTrustedMutation(request);
     await this.auth.completePasswordReset(
@@ -120,6 +131,12 @@ export class AuthController {
       requiredString(body, 'email'),
       requiredString(body, 'password'),
     );
+    const existingSession = readCookie(request, SESSION_COOKIE);
+    if (existingSession) {
+      await this.auth.logout(existingSession);
+    }
+    response.clearCookie(SESSION_COOKIE, this.cookieOptions());
+    this.setCsrfCookie(response);
     return { data: { reset: true } };
   }
 }

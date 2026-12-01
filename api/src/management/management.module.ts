@@ -7,6 +7,8 @@ import { ManagementCategoriesController } from './management-categories.controll
 import { ManagementCategoriesService } from './management-categories.service.js';
 import { ManagementMediaController } from './management-media.controller.js';
 import { ManagementMediaService } from './management-media.service.js';
+import { ManagementMeController } from './management-me.controller.js';
+import { ManagementMeService } from './management-me.service.js';
 import { ManagementProductsController } from './management-products.controller.js';
 import { ManagementProductsService } from './management-products.service.js';
 import { ManagementUsersController } from './management-users.controller.js';
@@ -19,6 +21,7 @@ import { ManagementUsersService } from './management-users.service.js';
     ManagementProductsController,
     ManagementCategoriesController,
     ManagementMediaController,
+    ManagementMeController,
     ManagementUsersController,
   ],
   providers: [
@@ -27,6 +30,7 @@ import { ManagementUsersService } from './management-users.service.js';
     ManagementProductsService,
     ManagementCategoriesService,
     ManagementMediaService,
+    ManagementMeService,
     ManagementUsersService,
   ],
 })
