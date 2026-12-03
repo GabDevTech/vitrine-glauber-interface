@@ -5,6 +5,7 @@ import { quasar, transformAssetUrls } from '@quasar/vite-plugin'
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url))
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url))
+const apiTarget = process.env.VITE_API_TARGET || 'http://127.0.0.1:3000'
 
 export default defineConfig({
   root: projectRoot,
@@ -18,9 +19,10 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 4175,
     strictPort: true,
+    watch: process.env.CHOKIDAR_USEPOLLING === 'true' ? { usePolling: true } : undefined,
     proxy: {
       '/api/v1': {
-        target: 'http://127.0.0.1:3000',
+        target: apiTarget,
         changeOrigin: true,
       },
     },

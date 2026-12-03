@@ -17,5 +17,67 @@ services:
       timeout: 5s
       retries: 5
 
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    container_name: vitrine-glauber-api
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      MANAGEMENT_ORIGIN: http://localhost:4175
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./api/src:/app/src
+      - ./api/prisma:/app/prisma
+      - ./api/storage/uploads:/app/storage/uploads
+
+  vitrine:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: vitrine-glauber-vitrine
+    restart: "no"
+    depends_on:
+      - api
+    environment:
+      VITE_API_TARGET: http://api:3000
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "4180:4180"
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./index.html:/app/index.html
+      - ./vite.config.js:/app/vite.config.js
+    command: ["npm", "run", "dev"]
+
+  gestao:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: vitrine-glauber-gestao
+    restart: "no"
+    depends_on:
+      - api
+    environment:
+      VITE_API_TARGET: http://api:3000
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "4175:4175"
+    volumes:
+      - ./gestao/src:/app/gestao/src
+      - ./gestao/index.html:/app/gestao/index.html
+      - ./gestao/vite.config.js:/app/gestao/vite.config.js
+      - ./src:/app/src
+      - ./public:/app/public
+    command: ["npm", "run", "dev:gestao"]
+
 volumes:
   postgres_data:

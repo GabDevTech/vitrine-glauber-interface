@@ -6,7 +6,7 @@ Site público para descobrir boxes e produtos do Centro Cultural Glauber Rocha, 
 
 Para executar a vitrine ligada ao banco em um clone novo, instale Node.js 24, npm e Docker Desktop com Docker Compose. Siga o [passo a passo de instalação local](docs/GUIA-BACKEND.md#executar-o-projeto-em-uma-maquina-nova), que configura os ambientes, instala as dependências, cria o banco, aplica a migration e carrega o seed demonstrativo.
 
-Depois da preparação inicial, inicie o banco com `docker compose up -d postgres`; em um terminal dentro de `api/`, execute `npm run start`; e, na raiz do projeto, execute `npm run dev`. Abra http://localhost:4180. O Vite encaminha `/api/v1` para a API na porta 3000. Para encerrar, pressione `Ctrl+C` nos terminais da API e da vitrine. O banco pode ser parado com `docker compose stop postgres`.
+Depois da preparação inicial, você pode subir **todo o projeto pelo Docker Desktop** (PostgreSQL, API, Vitrine e Gestão) rodando `docker compose up -d --build` na primeira vez — depois disso, basta clicar em **Play ▶** na stack dentro do app do Docker Desktop. Abra http://localhost:4180 (Vitrine) e http://localhost:4175/gestao/login (Gestão). O Vite encaminha `/api/v1` para a API na porta 3000. Se preferir rodar fora do Docker, inicie o banco com `docker compose up -d postgres`, execute `npm run start:dev` em `api/` e `npm run dev` / `npm run dev:gestao` na raiz.
 
 ## Comandos
 

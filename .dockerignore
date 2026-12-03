@@ -1,0 +1,10 @@
+node_modules
+api/node_modules
+dist
+gestao/dist
+api/dist
+api/src/generated
+.git
+backups
+test-results
+debug.log
