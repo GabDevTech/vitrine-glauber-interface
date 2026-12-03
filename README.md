@@ -12,34 +12,34 @@ Na primeira vez, construa e suba todos os **4 containers** agrupados na stack `v
 docker compose up -d --build
 ```
 
-Depois disso, basta abrir o **Docker Desktop** e clicar em **Play ▶** (ou **Stop ■**) na stack `vitrine_glauber` para iniciar ou parar todo o projeto com 1 clique, com atualização automática (_hot reload_ / HMR) ao editar arquivos localmente:
+Depois disso, basta abrir o **Docker Desktop** e clicar em **Play ▶** (ou **Stop ■**) na stack `vitrine_glauber` para iniciar ou parar todo o projeto com 1 clique, com atualização automática (*hot reload* / HMR) ao editar arquivos localmente:
 
-| Serviço    | Container                  | Porta  | Endereço local                         |
-| ---------- | -------------------------- | ------ | -------------------------------------- |
+| Serviço    | Container                  | Porta  | Endereço local                       |
+| ---------- | -------------------------- | ------ | ------------------------------------ |
 | `postgres` | `vitrine-glauber-postgres` | `5432` | PostgreSQL 17 (volume `postgres_data`) |
-| `api`      | `vitrine-glauber-api`      | `3000` | http://localhost:3000/api/v1/health    |
-| `vitrine`  | `vitrine-glauber-vitrine`  | `4180` | http://localhost:4180                  |
-| `gestao`   | `vitrine-glauber-gestao`   | `4175` | http://localhost:4175/gestao/login     |
+| `api`      | `vitrine-glauber-api`      | `3000` | http://localhost:3000/api/v1/health  |
+| `vitrine`  | `vitrine-glauber-vitrine`  | `4180` | http://localhost:4180                |
+| `gestao`   | `vitrine-glauber-gestao`   | `4175` | http://localhost:4175/gestao/login   |
 
 O Vite encaminha `/api/v1` automaticamente para o container `api` na porta `3000` (e os uploads ficam persistidos em `api/storage/uploads/`). Se preferir rodar fora do Docker, inicie apenas o banco com `docker compose up -d postgres`, rode `npm run start:dev` em `api/` e `npm run dev` / `npm run dev:gestao` na raiz.
 
 ## Comandos
 
-| Comando                           | Para que serve                                                           |
-| --------------------------------- | ------------------------------------------------------------------------ |
+| Comando                           | Para que serve                                             |
+| --------------------------------- | ---------------------------------------------------------- |
 | `docker compose up -d --build`    | Constrói e sobe os 4 containers (`postgres`, `api`, `vitrine`, `gestao`) |
-| `docker compose up -d`            | Sobe os 4 containers já construídos                                      |
-| `docker compose stop`             | Para os 4 containers sem apagar dados                                    |
-| `docker compose logs -f`          | Acompanha os logs da stack em tempo real                                 |
-| `npm run dev`                     | Vitrine fora do Docker com atualização automática (`4180`)               |
-| `npm run dev:gestao`              | Gestão fora do Docker com atualização automática (`4175`)                |
-| `npm test`                        | Testes unitários da vitrine                                              |
-| `npx playwright install chromium` | Instala o navegador dos testes de interface                              |
-| `npm run test:e2e`                | Testes de navegação e interface com Playwright                           |
-| `npm run format`                  | Formata os arquivos configurados com Prettier                            |
-| `npm run format:check`            | Confere a formatação sem alterar arquivos                                |
-| `npm run build`                   | Gera a versão de produção da vitrine em `dist/`                          |
-| `npm run preview`                 | Confere o build localmente; não publica o site                           |
+| `docker compose up -d`            | Sobe os 4 containers já construídos                        |
+| `docker compose stop`             | Para os 4 containers sem apagar dados                      |
+| `docker compose logs -f`          | Acompanha os logs da stack em tempo real                   |
+| `npm run dev`                     | Vitrine fora do Docker com atualização automática (`4180`) |
+| `npm run dev:gestao`              | Gestão fora do Docker com atualização automática (`4175`)  |
+| `npm test`                        | Testes unitários da vitrine                                |
+| `npx playwright install chromium` | Instala o navegador dos testes de interface                |
+| `npm run test:e2e`                | Testes de navegação e interface com Playwright             |
+| `npm run format`                  | Formata os arquivos configurados com Prettier              |
+| `npm run format:check`            | Confere a formatação sem alterar arquivos                  |
+| `npm run build`                   | Gera a versão de produção da vitrine em `dist/`            |
+| `npm run preview`                 | Confere o build localmente; não publica o site             |
 
 ## Entender e alterar
 

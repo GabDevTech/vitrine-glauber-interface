@@ -594,11 +594,17 @@ onBeforeUnmount(() => {
               </div>
             </td>
             <td class="record-actions">
-              <template v-if="item.status !== 'removed' && canManageUser(item)">
+              <div
+                v-if="item.status !== 'removed' && canManageUser(item)"
+                class="record-actions-group"
+              >
                 <q-btn
-                  flat
+                  unelevated
                   dense
                   no-caps
+                  color="primary"
+                  text-color="white"
+                  padding="6px 12px"
                   label="Papéis"
                   :disable="busyUserId === item.id"
                   @click="openRolesDialog(item)"
@@ -610,17 +616,23 @@ onBeforeUnmount(() => {
                   "
                 >
                   <q-btn
-                    flat
+                    unelevated
                     dense
                     no-caps
+                    color="blue-grey-8"
+                    text-color="white"
+                    padding="6px 12px"
                     label="Reenviar convite"
                     :disable="busyUserId === item.id"
                     @click="handleResendInvitation(item)"
                   />
                   <q-btn
-                    flat
+                    unelevated
                     dense
                     no-caps
+                    color="orange-9"
+                    text-color="white"
+                    padding="6px 12px"
                     label="Cancelar convite"
                     :disable="busyUserId === item.id"
                     @click="handleCancelInvitation(item)"
@@ -628,31 +640,39 @@ onBeforeUnmount(() => {
                 </template>
                 <q-btn
                   v-if="item.status === 'active'"
-                  flat
+                  unelevated
                   dense
                   no-caps
+                  color="blue-grey-8"
+                  text-color="white"
+                  padding="6px 12px"
                   label="Resetar senha"
                   :disable="busyUserId === item.id"
                   @click="handleResetPassword(item)"
                 />
                 <q-btn
-                  flat
+                  unelevated
                   dense
                   no-caps
+                  :color="item.status === 'blocked' ? 'positive' : 'orange-9'"
+                  text-color="white"
+                  padding="6px 12px"
                   :label="item.status === 'blocked' ? 'Desbloquear' : 'Bloquear'"
                   :disable="isCurrentUser(item) || busyUserId === item.id"
                   @click="handleToggleBlock(item)"
                 />
                 <q-btn
-                  flat
+                  unelevated
                   dense
                   no-caps
                   color="negative"
+                  text-color="white"
+                  padding="6px 12px"
                   label="Remover"
                   :disable="isCurrentUser(item) || busyUserId === item.id"
                   @click="openRemoveDialog(item)"
                 />
-              </template>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -1038,6 +1058,14 @@ onBeforeUnmount(() => {
 }
 .record-actions {
   white-space: nowrap;
+}
+.record-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.record-actions-group :deep(.q-btn) {
+  border-radius: 9px;
 }
 .picker-section {
   display: grid;

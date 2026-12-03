@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -152,6 +153,13 @@ export class AuthService {
     const matches = hash
       ? await argon2.verify(hash, password).catch(() => false)
       : (await this.burnPasswordVerification(password), false);
+    if (user && user.status === 'blocked' && matches) {
+      this.clearLoginFailures(clientKey);
+      throw new ForbiddenException({
+        code: 'ACCOUNT_BLOCKED',
+        message: 'Conta bloqueada. Comunique aos administradores',
+      });
+    }
     if (
       !user ||
       user.status !== 'active' ||

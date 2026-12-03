@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
+import type { PresenceEventsService } from '../auth/presence-events.service.js';
 import type { PrismaService } from '../database/prisma.service.js';
 import type { FieldErrors } from './editorial-validation.js';
 import {
@@ -232,6 +233,106 @@ describe('management-users pure helpers', () => {
     it('monta URL de redefinição de senha com token no fragmento (#token=...)', () => {
       const url = buildPasswordResetUrl('tok_reset123');
       expect(url).toContain('/gestao/senha/redefinir#token=tok_reset123');
+    });
+  });
+
+  describe('ManagementUsersService.cancelInvitation & resendInvitation', () => {
+    function createMockUser(status: 'pending_invitation' | 'invitation_expired') {
+      const now = new Date();
+      return {
+        id: 10n,
+        username: null,
+        realName: 'Gestora Teste',
+        email: 'gestora@vitrine.org.br',
+        avatarMediaId: null,
+        status,
+        createdAt: now,
+        activatedAt: null,
+        blockedAt: null,
+        removedAt: null,
+        lastActivityAt: null,
+        roles: [{ role: { code: 'editor' } }],
+        invitations:
+          status === 'pending_invitation'
+            ? [
+                {
+                  usedAt: null,
+                  revokedAt: null,
+                  createdAt: now,
+                  expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+                },
+              ]
+            : [],
+        sessions: [],
+      };
+    }
+
+    it('emite evento SSE ao cancelar convite pendente', async () => {
+      let currentStatus: 'pending_invitation' | 'invitation_expired' =
+        'pending_invitation';
+      const emit = jest.fn();
+      const tx = {
+        user: {
+          findUnique: jest.fn(async () => createMockUser(currentStatus)),
+          update: jest.fn(async ({ data }: { data: { status: 'invitation_expired' } }) => {
+            currentStatus = data.status;
+          }),
+        },
+        invitation: {
+          updateMany: jest.fn(async () => ({ count: 1 })),
+        },
+        auditEvent: {
+          create: jest.fn(async () => ({})),
+        },
+      };
+      const prisma = {
+        $transaction: jest.fn(async (cb: (client: typeof tx) => Promise<void>) => cb(tx)),
+        user: tx.user,
+      } as unknown as PrismaService;
+
+      const service = new ManagementUsersService(prisma, {
+        emit,
+      } as unknown as PresenceEventsService);
+
+      const result = await service.cancelInvitation(1n, ['admin'], '10');
+
+      expect(result.data.status).toBe('invitation_expired');
+      expect(emit).toHaveBeenCalledWith('user_invitation_cancelled');
+    });
+
+    it('atualiza status de invitation_expired para pending_invitation e emite evento SSE ao reenviar convite', async () => {
+      let currentStatus: 'pending_invitation' | 'invitation_expired' =
+        'invitation_expired';
+      const emit = jest.fn();
+      const tx = {
+        user: {
+          findUnique: jest.fn(async () => createMockUser(currentStatus)),
+          update: jest.fn(async ({ data }: { data: { status: 'pending_invitation' } }) => {
+            currentStatus = data.status;
+          }),
+        },
+        invitation: {
+          updateMany: jest.fn(async () => ({ count: 0 })),
+          create: jest.fn(async () => ({})),
+        },
+        auditEvent: {
+          create: jest.fn(async () => ({})),
+        },
+      };
+      const prisma = {
+        $transaction: jest.fn(async (cb: (client: typeof tx) => Promise<void>) => cb(tx)),
+        user: tx.user,
+      } as unknown as PrismaService;
+
+      const service = new ManagementUsersService(prisma, {
+        emit,
+      } as unknown as PresenceEventsService);
+
+      const result = await service.resendInvitation(1n, ['admin'], '10');
+
+      expect(result.data.user.status).toBe('pending_invitation');
+      expect(result.data.invitationUrl).toContain('/gestao/convite/aceitar#token=');
+      expect(emit).toHaveBeenCalledWith('user_invitation_resent');
     });
   });
 });

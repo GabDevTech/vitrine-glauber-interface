@@ -779,6 +779,7 @@ export class ManagementUsersService {
     });
 
     const updated = await this.loadUserOrThrow(id);
+    this.presenceEvents?.emit('user_invitation_resent');
     return {
       data: {
         user: serializeUser(updated, now),
@@ -830,6 +831,7 @@ export class ManagementUsersService {
     });
 
     const updated = await this.loadUserOrThrow(id);
+    this.presenceEvents?.emit('user_invitation_cancelled');
     return {
       data: serializeUser(updated, now),
     };

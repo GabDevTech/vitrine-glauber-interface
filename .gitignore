@@ -1,7 +1,5 @@
 node_modules/
 dist/
-.next/
-out/
 .env*
 !.env.example
 backups/
@@ -10,7 +8,4 @@ api/src/generated/prisma/
 npm-debug.log*
 
 test-results/
-playwright-report/
 *.log
-.impeccable/
-.superpowers/

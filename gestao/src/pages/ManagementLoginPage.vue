@@ -16,10 +16,14 @@ async function enter(credentials) {
     await session.login(credentials)
     await router.replace('/gestao/painel')
   } catch (cause) {
-    error.value =
-      cause instanceof AuthApiError && cause.status === 429
-        ? 'Seis tentativas incorretas. Aguarde 10 minutos para tentar novamente.'
-        : 'Não foi possível entrar. Confira suas credenciais e tente novamente.'
+    if (cause instanceof AuthApiError && cause.code === 'ACCOUNT_BLOCKED') {
+      error.value = 'Conta bloqueada. Comunique aos administradores.'
+    } else if (cause instanceof AuthApiError && cause.status === 429) {
+      error.value =
+        'Seis tentativas incorretas. Aguarde 10 minutos para tentar novamente.'
+    } else {
+      error.value = 'Não foi possível entrar. Confira suas credenciais e tente novamente.'
+    }
   }
 }
 </script>

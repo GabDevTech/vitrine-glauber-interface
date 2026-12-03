@@ -559,20 +559,20 @@ onMounted(() => {
   font-weight: 600;
 }
 .role-admin {
-  background: var(--blue-soft);
-  color: var(--blue);
+  background: #111827;
+  color: #ffffff;
 }
 .role-coadmin {
-  background: #efe9ff;
-  color: #5b21b6;
+  background: #fef3c7;
+  color: #b45309;
 }
 .role-moderator {
-  background: #fff3cd;
-  color: #705000;
+  background: #fde8e8;
+  color: #b91c1c;
 }
 .role-editor {
-  background: #e1f2e8;
-  color: #206244;
+  background: #e6f4ea;
+  color: #137333;
 }
 .profile-security-summary {
   padding: 20px 24px;

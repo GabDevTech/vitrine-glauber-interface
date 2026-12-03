@@ -282,12 +282,12 @@ describe('ManagementBoxesService.remove', () => {
 });
 
 describe('ManagementBoxesController.remove', () => {
-  it('exige papel moderator ou admin e delega ao serviço', async () => {
+  it('exige papel moderator, coadmin ou admin e delega ao serviço', async () => {
     const roles = Reflect.getMetadata(
       ROLES_KEY,
       ManagementBoxesController.prototype.remove,
     );
-    expect(roles).toEqual(['moderator', 'admin']);
+    expect(roles).toEqual(['moderator', 'coadmin', 'admin']);
 
     const mockRemove = jest.fn(async () => ({
       data: { deleted: true, id: '42', deletedProductIds: [] },
