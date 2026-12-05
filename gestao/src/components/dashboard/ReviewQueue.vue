@@ -17,16 +17,18 @@ defineEmits(['edit', 'publish'])
     <ul v-if="records.length" class="review-queue">
       <li v-for="item in records.slice(0, 5)" :key="`${item.kind}:${item.id}`">
         <span class="queue-icon"
-          ><q-icon :name="item.kind === 'box' ? 'storefront' : 'shopping_bag'"
+          ><q-icon :name="item.kind === 'box' ? 'store' : 'shopping_bag'"
         /></span>
         <div class="queue-copy">
           <h3>{{ item.name }}</h3>
           <p>{{ item.kind === 'box' ? 'Box' : 'Produto' }}</p>
         </div>
         <StatusBadge :value="item.status" /><q-btn
-          flat
+          outline
+          dense
           no-caps
           color="primary"
+          padding="4px 12px"
           :label="item.status === 'pronto' ? 'Publicar' : 'Revisar'"
           :aria-label="`${item.status === 'pronto' ? 'Publicar' : 'Revisar'} ${item.name}${item.status === 'pronto' ? ' na demonstração' : ''}`"
           @click="item.status === 'pronto' ? $emit('publish', item) : $emit('edit', item)"

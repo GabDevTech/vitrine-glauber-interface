@@ -70,22 +70,6 @@ function findProducts() {
         </q-input>
       </form>
       <q-space />
-      <router-link
-        to="/gestao/perfil"
-        class="toolbar-profile"
-        aria-label="Abrir meu perfil de conta"
-        ><span class="profile-avatar" aria-hidden="true"
-          ><img
-            v-if="session.user?.avatarUrl"
-            :src="session.user.avatarUrl"
-            alt=""
-            width="38"
-            height="38"
-          /><template v-else>{{ initials }}</template></span
-        ><span class="toolbar-profile-copy"
-          >{{ session.user?.username }}<small>{{ rolesDisplay }}</small></span
-        ></router-link
-      >
       <q-btn
         flat
         round
@@ -93,15 +77,45 @@ function findProducts() {
         :aria-label="theme.isDark ? 'Ativar tema claro' : 'Ativar tema escuro'"
         @click="theme.toggle"
       />
-      <q-btn
-        class="management-logout"
-        flat
-        no-caps
-        icon="logout"
-        :label="$q.screen.width <= 700 ? undefined : 'Sair'"
-        aria-label="Sair da conta"
-        @click="$emit('logout')"
-      />
+      <q-btn flat no-caps class="toolbar-profile" aria-label="Menu da conta">
+        <span class="profile-avatar" aria-hidden="true">
+          <img
+            v-if="session.user?.avatarUrl"
+            :src="session.user.avatarUrl"
+            alt=""
+            width="38"
+            height="38"
+          />
+          <template v-else>{{ initials }}</template>
+        </span>
+        <span class="toolbar-profile-copy">
+          {{ session.user?.username }}
+          <small>{{ rolesDisplay }}</small>
+        </span>
+        <q-icon name="expand_more" size="18px" class="q-ml-xs" aria-hidden="true" />
+        <q-menu anchor="bottom right" self="top right">
+          <q-list dense style="min-width: 190px">
+            <q-item v-close-popup clickable to="/gestao/perfil">
+              <q-item-section avatar style="min-width: 32px">
+                <q-icon name="account_circle" size="18px" />
+              </q-item-section>
+              <q-item-section>Meu perfil</q-item-section>
+            </q-item>
+            <q-separator />
+            <q-item
+              v-close-popup
+              clickable
+              class="text-negative"
+              @click="$emit('logout')"
+            >
+              <q-item-section avatar style="min-width: 32px">
+                <q-icon name="logout" size="18px" />
+              </q-item-section>
+              <q-item-section>Sair da conta</q-item-section>
+            </q-item>
+          </q-list>
+        </q-menu>
+      </q-btn>
     </q-toolbar>
   </q-header>
 </template>

@@ -5,7 +5,7 @@ export const navigation = [
     icon: 'space_dashboard',
     to: '/gestao/painel',
   },
-  { label: 'Boxes', shortLabel: 'Boxes', icon: 'storefront', to: '/gestao/boxes' },
+  { label: 'Boxes', shortLabel: 'Boxes', icon: 'store', to: '/gestao/boxes' },
   {
     label: 'Produtos',
     shortLabel: 'Produtos',

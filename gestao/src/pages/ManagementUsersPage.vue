@@ -88,6 +88,22 @@ const presenceLabels = {
   offline: '○ Offline',
 }
 
+const statusCounts = computed(() => {
+  const counts = {
+    all: 0,
+    active: 0,
+    pending_invitation: 0,
+    blocked: 0,
+    invitation_expired: 0,
+    removed: 0,
+  }
+  for (const item of users.value) {
+    if (item.status !== 'removed') counts.all += 1
+    if (counts[item.status] !== undefined) counts[item.status] += 1
+  }
+  return counts
+})
+
 const filteredUsers = computed(() => {
   const query = search.value.trim().toLowerCase()
   return users.value.filter((item) => {
@@ -497,7 +513,7 @@ onBeforeUnmount(() => {
         outlined
         dense
         clearable
-        placeholder="Buscar por nome, e-mail ou @usuário"
+        placeholder="Buscar por nome, e-mail ou @"
         aria-label="Buscar contas"
         class="users-search-input"
       >
@@ -520,7 +536,8 @@ onBeforeUnmount(() => {
           :aria-pressed="statusFilter === opt.value"
           @click="statusFilter = opt.value"
         >
-          {{ opt.label }}
+          <span>{{ opt.label }}</span>
+          <span class="status-filter-count">{{ statusCounts[opt.value] ?? 0 }}</span>
         </button>
       </div>
     </div>
@@ -599,79 +616,96 @@ onBeforeUnmount(() => {
                 class="record-actions-group"
               >
                 <q-btn
-                  unelevated
+                  outline
                   dense
                   no-caps
                   color="primary"
-                  text-color="white"
-                  padding="6px 12px"
+                  padding="5px 12px"
                   label="Papéis"
                   :disable="busyUserId === item.id"
                   @click="openRolesDialog(item)"
                 />
-                <template
-                  v-if="
-                    item.status === 'pending_invitation' ||
-                    item.status === 'invitation_expired'
-                  "
-                >
-                  <q-btn
-                    unelevated
-                    dense
-                    no-caps
-                    color="blue-grey-8"
-                    text-color="white"
-                    padding="6px 12px"
-                    label="Reenviar convite"
-                    :disable="busyUserId === item.id"
-                    @click="handleResendInvitation(item)"
-                  />
-                  <q-btn
-                    unelevated
-                    dense
-                    no-caps
-                    color="orange-9"
-                    text-color="white"
-                    padding="6px 12px"
-                    label="Cancelar convite"
-                    :disable="busyUserId === item.id"
-                    @click="handleCancelInvitation(item)"
-                  />
-                </template>
                 <q-btn
-                  v-if="item.status === 'active'"
-                  unelevated
+                  flat
+                  round
                   dense
-                  no-caps
-                  color="blue-grey-8"
-                  text-color="white"
-                  padding="6px 12px"
-                  label="Resetar senha"
+                  color="grey-7"
+                  icon="more_vert"
                   :disable="busyUserId === item.id"
-                  @click="handleResetPassword(item)"
-                />
-                <q-btn
-                  unelevated
-                  dense
-                  no-caps
-                  :color="item.status === 'blocked' ? 'positive' : 'orange-9'"
-                  text-color="white"
-                  padding="6px 12px"
-                  :label="item.status === 'blocked' ? 'Desbloquear' : 'Bloquear'"
-                  :disable="isCurrentUser(item) || busyUserId === item.id"
-                  @click="handleToggleBlock(item)"
-                />
-                <q-btn
-                  unelevated
-                  dense
-                  no-caps
-                  color="negative"
-                  text-color="white"
-                  padding="6px 12px"
-                  label="Remover"
-                  :disable="isCurrentUser(item) || busyUserId === item.id"
-                  @click="openRemoveDialog(item)"
-                />
+                  :aria-label="`Mais ações para ${item.realName || item.name}`"
+                >
+                  <q-menu anchor="bottom right" self="top right">
+                    <q-list dense style="min-width: 180px">
+                      <template
+                        v-if="
+                          item.status === 'pending_invitation' ||
+                          item.status === 'invitation_expired'
+                        "
+                      >
+                        <q-item
+                          v-close-popup
+                          clickable
+                          @click="handleResendInvitation(item)"
+                        >
+                          <q-item-section avatar style="min-width: 32px">
+                            <q-icon name="send" size="18px" />
+                          </q-item-section>
+                          <q-item-section>Reenviar convite</q-item-section>
+                        </q-item>
+                        <q-item
+                          v-close-popup
+                          clickable
+                          @click="handleCancelInvitation(item)"
+                        >
+                          <q-item-section avatar style="min-width: 32px">
+                            <q-icon name="cancel_schedule_send" size="18px" />
+                          </q-item-section>
+                          <q-item-section>Cancelar convite</q-item-section>
+                        </q-item>
+                      </template>
+                      <q-item
+                        v-if="item.status === 'active'"
+                        v-close-popup
+                        clickable
+                        @click="handleResetPassword(item)"
+                      >
+                        <q-item-section avatar style="min-width: 32px">
+                          <q-icon name="lock_reset" size="18px" />
+                        </q-item-section>
+                        <q-item-section>Resetar senha</q-item-section>
+                      </q-item>
+                      <q-item
+                        v-close-popup
+                        clickable
+                        :disable="isCurrentUser(item)"
+                        @click="handleToggleBlock(item)"
+                      >
+                        <q-item-section avatar style="min-width: 32px">
+                          <q-icon
+                            :name="item.status === 'blocked' ? 'lock_open' : 'block'"
+                            size="18px"
+                          />
+                        </q-item-section>
+                        <q-item-section>
+                          {{ item.status === 'blocked' ? 'Desbloquear' : 'Bloquear' }}
+                        </q-item-section>
+                      </q-item>
+                      <q-separator />
+                      <q-item
+                        v-close-popup
+                        clickable
+                        class="text-negative"
+                        :disable="isCurrentUser(item)"
+                        @click="openRemoveDialog(item)"
+                      >
+                        <q-item-section avatar style="min-width: 32px">
+                          <q-icon name="delete_outline" size="18px" />
+                        </q-item-section>
+                        <q-item-section>Remover</q-item-section>
+                      </q-item>
+                    </q-list>
+                  </q-menu>
+                </q-btn>
               </div>
             </td>
           </tr>
@@ -887,8 +921,11 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 .status-filter-chip {
-  min-height: 38px;
-  padding: 6px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 12px;
   border: 1px solid var(--line, #dce2eb);
   border-radius: 24px;
   background: var(--surface, #fff);
@@ -897,11 +934,23 @@ onBeforeUnmount(() => {
   font-weight: 500;
   cursor: pointer;
 }
+.status-filter-count {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--soft, #f1f4f9);
+  color: var(--muted, #53627a);
+}
 .status-filter-chip.is-active {
   border-color: var(--blue, #1746c8);
   background: var(--blue-soft, #eaf0ff);
   color: var(--blue, #1746c8);
   font-weight: 600;
+}
+.status-filter-chip.is-active .status-filter-count {
+  background: rgba(23, 70, 200, 0.14);
+  color: var(--blue, #1746c8);
 }
 .records-card {
   background: var(--surface, #fff);

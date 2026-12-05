@@ -326,7 +326,21 @@ onMounted(() => {
             </div>
             <div>
               <dt>Status da conta</dt>
-              <dd>{{ statusLabels[profile.status] || profile.status }}</dd>
+              <dd>
+                <span
+                  class="status-badge"
+                  :class="
+                    profile.status === 'active'
+                      ? 'status-published'
+                      : profile.status === 'blocked' || profile.status === 'removed'
+                        ? 'status-inactive'
+                        : 'status-draft'
+                  "
+                >
+                  <span aria-hidden="true"></span>
+                  {{ statusLabels[profile.status] || profile.status }}
+                </span>
+              </dd>
             </div>
             <div>
               <dt>Conta ativada em</dt>
@@ -352,21 +366,16 @@ onMounted(() => {
               outline
               color="primary"
               no-caps
+              no-wrap
               icon="lock_reset"
               label="Trocar senha"
+              style="flex-shrink: 0"
               @click="openPasswordForm"
             />
           </header>
 
-          <div v-if="!passwordFormOpen" class="profile-security-summary">
-            <div class="profile-password-masked">
-              <span>Senha atual</span>
-              <strong aria-label="Senha oculta por segurança">••••••••••••</strong>
-            </div>
-          </div>
-
           <form
-            v-else
+            v-if="passwordFormOpen"
             class="profile-password-form"
             @submit.prevent="submitPasswordChange"
           >

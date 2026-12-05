@@ -31,6 +31,10 @@
   background: #e1f2e8;
   color: #206244;
 }
+.status-inactive {
+  background: #fee2e2;
+  color: #b91c1c;
+}
 .body--dark .status-review {
   background: #4b3b1e;
   color: #ffe0a0;
@@ -38,6 +42,10 @@
 .body--dark .status-published {
   background: #1e3e33;
   color: #b1e6c4;
+}
+.body--dark .status-inactive {
+  background: #451a1a;
+  color: #fca5a5;
 }
 
 /* Busca, filtros e tabela responsiva. */
@@ -80,7 +88,7 @@
 }
 .record-table th,
 .record-table td {
-  padding: 18px 24px;
+  padding: 14px 20px;
   text-align: left;
   vertical-align: middle;
   overflow-wrap: anywhere;
@@ -90,17 +98,33 @@
   font-weight: 500;
   background: var(--soft);
   color: var(--muted);
-  padding-block: 12px;
+  padding-block: 11px;
   font-size: 0.75rem;
 }
 .record-table thead th:first-child {
-  width: 38%;
+  width: 36%;
 }
 .record-table thead th:nth-child(2) {
-  width: 22%;
+  width: 24%;
 }
 .record-table thead th:nth-child(3) {
-  width: 25%;
+  width: 20%;
+}
+.record-table.has-price-col thead th:first-child {
+  width: 32%;
+}
+.record-table.has-price-col thead th:nth-child(2) {
+  width: 20%;
+}
+.record-table.has-price-col thead th.price-col {
+  width: 14%;
+}
+.record-table.has-price-col thead th:nth-child(4) {
+  width: 16%;
+}
+.record-table .price-col {
+  text-align: right;
+  white-space: nowrap;
 }
 .record-table tbody tr + tr {
   border-top: 1px solid var(--line);
@@ -114,11 +138,13 @@
   gap: 14px;
 }
 .record-identity > img {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 8px;
   object-fit: cover;
   flex: none;
+  border: 1px solid var(--line);
+  background: var(--soft);
 }
 .record-identity > div {
   min-width: 0;
@@ -136,12 +162,16 @@
   margin-top: 5px;
 }
 .record-price {
-  display: block;
-  margin-top: 6px;
+  display: inline-block;
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text);
+}
+.record-price.is-empty {
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--muted);
 }
 .record-table .record-owner {
   display: flex;
@@ -158,18 +188,12 @@
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 3px;
 }
-.record-table .visibility-indicator {
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--muted, #53627a);
-}
-.record-table .visibility-indicator.is-published {
-  color: #15803d;
-}
-.record-table .visibility-indicator.is-inactive {
-  color: #b91c1c;
+.record-table .visibility-caption {
+  margin-top: 0;
+  font-size: 0.74rem;
+  color: var(--muted);
 }
 .record-table .actions-cell {
   text-align: right;
@@ -179,11 +203,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
 }
-.record-table .actions-cell .q-btn {
-  min-width: 108px;
-  min-height: 36px;
-  padding-inline: 14px;
+.record-table .actions-cell .q-btn:not(.q-btn--round) {
+  min-width: auto;
+  min-height: 34px;
+  padding-inline: 12px;
 }

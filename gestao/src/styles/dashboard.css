@@ -20,33 +20,15 @@
 .management-metrics article + article {
   border-left: 1px solid var(--line);
 }
-.management-metrics article:first-child {
-  background: linear-gradient(145deg, var(--brand-blue) 0%, var(--navy) 100%);
-  border-color: var(--brand-blue);
-  color: white;
-  box-shadow: 0 12px 28px rgb(23 70 200 / 18%);
-}
-.management-metrics article:first-child > div,
-.management-metrics article:first-child .q-icon,
-.management-metrics article:first-child .metric-link {
-  color: white;
-}
-.management-metrics article:first-child .metric-link {
-  opacity: 0.9;
-}
-.management-metrics article:first-child .metric-link:hover {
-  opacity: 1;
+.management-metrics article.is-attention {
+  border-color: color-mix(in srgb, var(--blue) 45%, var(--line));
+  box-shadow: 0 6px 20px rgb(23 70 200 / 8%);
 }
 @media (hover: hover) and (pointer: fine) {
   .management-metrics article:hover {
     transform: translateY(-2px);
     box-shadow: var(--shadow-card);
-  }
-  .management-metrics article:not(:first-child):hover {
     border-color: color-mix(in srgb, var(--blue) 35%, var(--line));
-  }
-  .management-metrics article:first-child:hover {
-    box-shadow: 0 16px 34px rgb(23 70 200 / 26%);
   }
 }
 .metric-link {
@@ -78,7 +60,7 @@
   font-size: 20px;
   color: var(--blue);
 }
-.management-metrics article:not(:first-child) > div .q-icon {
+.management-metrics article > div .q-icon {
   width: 34px;
   height: 34px;
   border-radius: 10px;

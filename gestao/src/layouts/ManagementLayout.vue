@@ -81,7 +81,7 @@ async function logout() {
 }
 </script>
 <template>
-  <q-layout view="hHh Lpr lFf" class="management-shell">
+  <q-layout view="lHh Lpr lFf" class="management-shell">
     <a class="skip-link" href="#management-content">Pular para o conteúdo</a>
     <ManagementTopbar
       :menu-open="drawerOpen"

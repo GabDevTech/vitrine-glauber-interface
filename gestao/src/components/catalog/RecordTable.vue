@@ -1,18 +1,26 @@
 <script setup>
+import { computed } from 'vue'
 import StatusBadge from '../shared/StatusBadge.vue'
 import ManagementImage from '../shared/ManagementImage.vue'
-defineProps({ records: Array, review: Boolean, canModerate: Boolean })
+const props = defineProps({ records: Array, review: Boolean, canModerate: Boolean })
 defineEmits(['edit', 'approve', 'publish', 'deactivate', 'reactivate', 'delete'])
+const hasProducts = computed(() =>
+  (props.records || []).some((record) => record.kind === 'product'),
+)
 const priceLabel = (price) =>
   price === null || price === undefined || price === ''
-    ? 'Preço não informado'
+    ? 'Não informado'
     : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
         Number(price),
       )
+const hasSecondaryActions = (record) =>
+  props.canModerate &&
+  (record.contentStatus !== 'inactive' ||
+    (record.kind === 'box' && record.contentStatus !== 'published'))
 </script>
 <template>
   <div class="record-table-container">
-    <table class="record-table">
+    <table class="record-table" :class="{ 'has-price-col': hasProducts }">
       <caption class="sr-only">
         Cadastros demonstrativos da gestão
       </caption>
@@ -20,6 +28,7 @@ const priceLabel = (price) =>
         <tr>
           <th scope="col">Cadastro</th>
           <th scope="col">Categoria / box</th>
+          <th v-if="hasProducts" scope="col" class="price-col">Preço</th>
           <th scope="col">Status</th>
           <th scope="col" class="actions-cell">Ações</th>
         </tr>
@@ -30,11 +39,10 @@ const priceLabel = (price) =>
             <div class="record-identity">
               <ManagementImage :src="record.image" />
               <div>
-                <strong>{{ record.name }}</strong
-                ><small v-if="record.kind === 'box'">{{
+                <strong>{{ record.name }}</strong>
+                <small v-if="record.kind === 'box'">{{
                   record.number || 'Box sem número'
                 }}</small>
-                <span v-else class="record-price">{{ priceLabel(record.price) }}</span>
                 <small v-if="record.kind === 'box' && record.owner" class="record-owner">
                   <img
                     v-if="record.ownerPhoto"
@@ -49,22 +57,40 @@ const priceLabel = (price) =>
             </div>
           </th>
           <td data-label="Categoria / box">
-            <span>{{ record.categoryLabel || 'Categoria não informada' }}</span
-            ><small v-if="record.boxName">{{ record.boxName }}</small>
+            <span>{{ record.categoryLabel || 'Categoria não informada' }}</span>
+            <small v-if="record.boxName">{{ record.boxName }}</small>
+          </td>
+          <td v-if="hasProducts" data-label="Preço" class="price-col">
+            <span
+              v-if="record.kind === 'product'"
+              class="record-price"
+              :class="{
+                'is-empty':
+                  record.price === null ||
+                  record.price === undefined ||
+                  record.price === '',
+              }"
+            >
+              {{ priceLabel(record.price) }}
+            </span>
+            <span v-else class="record-price is-empty">—</span>
           </td>
           <td data-label="Status">
             <div class="status-cell-stack">
-              <StatusBadge :value="record.status" />
-              <small
-                class="visibility-indicator"
-                :class="`is-${record.contentStatus || 'unpublished'}`"
+              <span
+                v-if="record.contentStatus === 'inactive'"
+                class="status-badge status-inactive"
               >
+                <span aria-hidden="true"></span>Inativado
+              </span>
+              <StatusBadge v-else :value="record.status" />
+              <small class="visibility-caption">
                 {{
                   record.contentStatus === 'published'
-                    ? '● No ar na vitrine'
+                    ? 'No ar na vitrine'
                     : record.contentStatus === 'inactive'
-                      ? '● Inativado (fora do ar)'
-                      : '○ Não publicado (fora do ar)'
+                      ? 'Fora do ar'
+                      : 'Fora do ar'
                 }}
               </small>
             </div>
@@ -75,6 +101,7 @@ const priceLabel = (price) =>
                 v-if="canModerate && record.status === 'em-revisao'"
                 color="primary"
                 unelevated
+                dense
                 no-caps
                 label="Aprovar"
                 :aria-label="`Aprovar ${record.name}`"
@@ -88,6 +115,7 @@ const priceLabel = (price) =>
                 "
                 color="primary"
                 unelevated
+                dense
                 no-caps
                 label="Publicar"
                 :aria-label="`Publicar ${record.name}`"
@@ -102,6 +130,7 @@ const priceLabel = (price) =>
                 color="positive"
                 text-color="white"
                 unelevated
+                dense
                 no-caps
                 label="Reativar"
                 :aria-label="`Reativar ${record.name}`"
@@ -109,6 +138,7 @@ const priceLabel = (price) =>
               />
               <q-btn
                 outline
+                dense
                 color="primary"
                 no-caps
                 :label="review ? 'Revisar' : 'Editar'"
@@ -116,27 +146,43 @@ const priceLabel = (price) =>
                 @click="$emit('edit', record)"
               />
               <q-btn
-                v-if="canModerate && record.contentStatus !== 'inactive'"
-                outline
-                color="negative"
-                no-caps
-                label="Inativar"
-                :aria-label="`Inativar ${record.name}`"
-                @click="$emit('deactivate', record)"
-              />
-              <q-btn
-                v-if="
-                  canModerate &&
-                  record.kind === 'box' &&
-                  record.contentStatus !== 'published'
-                "
-                outline
-                color="negative"
-                no-caps
-                label="Excluir"
-                :aria-label="`Excluir ${record.name}`"
-                @click="$emit('delete', record)"
-              />
+                v-if="hasSecondaryActions(record)"
+                flat
+                round
+                dense
+                color="grey-7"
+                icon="more_vert"
+                :aria-label="`Mais ações para ${record.name}`"
+              >
+                <q-menu anchor="bottom right" self="top right">
+                  <q-list dense style="min-width: 150px">
+                    <q-item
+                      v-if="record.contentStatus !== 'inactive'"
+                      v-close-popup
+                      clickable
+                      class="text-negative"
+                      @click="$emit('deactivate', record)"
+                    >
+                      <q-item-section avatar style="min-width: 32px">
+                        <q-icon name="visibility_off" size="18px" />
+                      </q-item-section>
+                      <q-item-section>Inativar</q-item-section>
+                    </q-item>
+                    <q-item
+                      v-if="record.kind === 'box' && record.contentStatus !== 'published'"
+                      v-close-popup
+                      clickable
+                      class="text-negative"
+                      @click="$emit('delete', record)"
+                    >
+                      <q-item-section avatar style="min-width: 32px">
+                        <q-icon name="delete_outline" size="18px" />
+                      </q-item-section>
+                      <q-item-section>Excluir</q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </q-btn>
             </div>
           </td>
         </tr>

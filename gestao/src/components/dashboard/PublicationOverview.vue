@@ -48,11 +48,14 @@ const percentage = computed(() =>
       @toggle="expanded = Boolean($event.target?.open)"
     >
       <summary>
-        {{
-          expanded
-            ? 'Esconder estados do catálogo'
-            : 'Detalhar estados do catálogo'
-        }}
+        <span>{{
+          expanded ? 'Esconder estados do catálogo' : 'Detalhar estados do catálogo'
+        }}</span>
+        <q-icon
+          :name="expanded ? 'expand_less' : 'expand_more'"
+          size="18px"
+          aria-hidden="true"
+        />
       </summary>
       <ul class="publication-states">
         <li v-for="status in distribution" :key="status.value">
