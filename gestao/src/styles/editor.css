@@ -100,12 +100,36 @@
   color: #ffd7df;
 }
 .editor-actions {
-  padding: 16px 28px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  padding: 14px 24px;
   border-top: 1px solid var(--line);
   gap: 10px;
-  flex-wrap: wrap;
   background: var(--surface);
   flex: none;
+}
+.editor-actions-secondary,
+.editor-actions-primary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.editor-actions-secondary {
+  width: 100%;
+  justify-content: flex-end;
+}
+.editor-actions-secondary:empty {
+  display: none;
+}
+.editor-actions-primary {
+  width: 100%;
+  justify-content: flex-end;
+}
+.editor-actions .q-btn {
+  min-height: 36px;
+  padding-inline: 12px;
 }
 @media (max-width: 700px) {
   .q-dialog__inner .record-editor {
@@ -122,13 +146,19 @@
     padding: 24px 20px;
   }
   .editor-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
     padding: 14px 20px max(14px, env(safe-area-inset-bottom));
   }
-  .editor-actions > .q-btn {
-    min-height: 48px;
+  .editor-actions-secondary,
+  .editor-actions-primary {
+    width: 100%;
+    margin-left: 0;
+    justify-content: stretch;
   }
-  .editor-actions > .q-btn:last-child {
-    flex: 1;
+  .editor-actions .q-btn {
+    flex: 1 1 auto;
+    min-height: 44px;
   }
   .record-editor .q-field__native,
   .record-editor .q-field__input {

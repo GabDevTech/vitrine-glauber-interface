@@ -308,81 +308,103 @@ async function confirmModalAction() {
             @processing="processing = $event"
           />
         </q-card-section>
-        <q-card-actions align="right" class="editor-actions">
-          <q-btn
-            v-if="canDeleteBox"
-            flat
-            color="negative"
-            no-caps
-            label="Excluir definitivamente"
-            :disable="busy || validating"
-            @click="requestModalAction('delete')"
-          />
-          <q-btn
-            v-if="canDeactivate"
-            flat
-            color="negative"
-            no-caps
-            label="Inativar"
-            :disable="busy || validating"
-            @click="requestModalAction('deactivate')"
-          />
-          <q-btn
-            v-if="canReactivate"
-            color="positive"
-            text-color="white"
-            unelevated
-            no-caps
-            label="Reativar"
-            :disable="busy || validating"
-            @click="requestModalAction('reactivate')"
-          />
-          <q-btn
-            flat
-            no-caps
-            label="Cancelar"
-            :disable="busy || validating"
-            @click="requestClose()"
-          />
-          <q-btn
-            outline
-            no-caps
-            label="Salvar rascunho"
-            :disable="busy || validating"
-            :loading="saving"
-            @click="save('draft')"
-          />
-          <q-btn
-            color="primary"
-            unelevated
-            no-caps
-            label="Enviar para revisão"
-            :disable="busy || validating"
-            @click="save('review')"
-          />
-          <q-btn
-            v-if="canApprove"
-            color="primary"
-            unelevated
-            no-caps
-            label="Aprovar revisão"
-            :disable="busy || validating"
-            @click="save('review', true)"
-          />
-          <q-btn
-            v-if="canPublish"
-            color="primary"
-            unelevated
-            no-caps
-            label="Publicar"
-            :disable="busy || validating"
-            @click="
-              runModalStatusAction(
-                catalog.publish,
-                'Publicado com sucesso na vitrine pública.',
-              )
-            "
-          />
+        <q-card-actions class="editor-actions">
+          <div class="editor-actions-secondary">
+            <q-btn
+              v-if="canDeleteBox"
+              flat
+              dense
+              no-wrap
+              color="negative"
+              no-caps
+              label="Excluir"
+              :aria-label="'Excluir definitivamente'"
+              :disable="busy || validating"
+              @click="requestModalAction('delete')"
+            />
+            <q-btn
+              v-if="canDeactivate"
+              flat
+              dense
+              no-wrap
+              color="negative"
+              no-caps
+              label="Inativar"
+              :disable="busy || validating"
+              @click="requestModalAction('deactivate')"
+            />
+            <q-btn
+              v-if="canReactivate"
+              color="positive"
+              text-color="white"
+              unelevated
+              dense
+              no-wrap
+              no-caps
+              label="Reativar"
+              :disable="busy || validating"
+              @click="requestModalAction('reactivate')"
+            />
+            <q-btn
+              flat
+              dense
+              no-wrap
+              no-caps
+              label="Cancelar"
+              :disable="busy || validating"
+              @click="requestClose()"
+            />
+          </div>
+          <div class="editor-actions-primary">
+            <q-btn
+              outline
+              dense
+              no-wrap
+              no-caps
+              label="Salvar rascunho"
+              :disable="busy || validating"
+              :loading="saving"
+              @click="save('draft')"
+            />
+            <q-btn
+              :outline="canApprove || canPublish"
+              :unelevated="!canApprove && !canPublish"
+              color="primary"
+              dense
+              no-wrap
+              no-caps
+              label="Enviar para revisão"
+              :disable="busy || validating"
+              @click="save('review')"
+            />
+            <q-btn
+              v-if="canApprove"
+              color="primary"
+              unelevated
+              dense
+              no-wrap
+              no-caps
+              label="Aprovar revisão"
+              :disable="busy || validating"
+              @click="save('review', true)"
+            />
+            <q-btn
+              v-if="canPublish"
+              color="primary"
+              unelevated
+              dense
+              no-wrap
+              no-caps
+              label="Publicar"
+              :disable="busy || validating"
+              @click="
+                runModalStatusAction(
+                  catalog.publish,
+                  'Publicado com sucesso na vitrine pública.',
+                )
+              "
+            />
+          </div>
         </q-card-actions>
       </q-form>
     </q-card>
